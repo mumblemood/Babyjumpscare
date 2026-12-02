@@ -17,4 +17,12 @@ enum class ObservationSign(
     APPETITE("appetite", "Appetit verändert"),
     FUSSINESS("fussiness", "Schneller reizbar / quengelig"),
     NEW_SKILLS("new_skills", "Neue Fähigkeiten / intensives Beobachten"),
+    ;
+
+    companion object {
+        private val byId = entries.associateBy { it.id }
+
+        /** Liefert das Anzeichen zur stabilen ID aus Datenbank oder Backup. */
+        fun fromId(id: String): ObservationSign? = byId[id]
+    }
 }

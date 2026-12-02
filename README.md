@@ -30,6 +30,11 @@ Vorhersagegenauigkeit.
 Die App benötigt keine Internetberechtigung und versendet keinerlei Daten.
 Im AndroidManifest ist bewusst **keine** `INTERNET`-Berechtigung eingetragen.
 
+Auch die automatische Cloud-Sicherung von Android ist deaktiviert
+(`android:allowBackup="false"`). Sicherungen erzeugt die App ausschließlich auf
+Wunsch als lokale JSON-Datei; den Speicherort wählt der Nutzer über den
+Systemdialog.
+
 ## Projektstatus
 
 Die App wird in vier prüfbaren Schritten aufgebaut:
@@ -38,7 +43,7 @@ Die App wird in vier prüfbaren Schritten aufgebaut:
   Datenmodell inklusive vollständigem Sprung-Katalog.
 - [x] **Schritt 2:** `LeapPredictionEngine` mit Unit-Tests für Datums- und
   Vorhersageberechnung.
-- [ ] **Schritt 3:** Lokale Speicherung mit Room und JSON-Export/-Import.
+- [x] **Schritt 3:** Lokale Speicherung mit Room und JSON-Export/-Import.
 - [ ] **Schritt 4:** Oberfläche mit Onboarding, Zeitstrahl, Kalender und
   Tages-Check-in.
 
@@ -118,6 +123,66 @@ Die Standard- und die angepassten Daten werden immer gemeinsam ausgegeben.
 Der Status (`Vergangen`, `Aktiv`, `Bevorstehend`) bezieht sich auf das
 angepasste Fenster.
 
+## Lokale Speicherung
+
+Geburtsdatum und Check-ins liegen in einer lokalen Room-Datenbank
+(`baby-leap-tracker.db`). Es gibt keine Cloud, kein Konto und keine
+Synchronisierung.
+
+- **Profil:** genau eine Zeile mit optionalem Namen, Geburtsdatum als
+  ISO-Datum (`JJJJ-MM-TT`) und Änderungszeitpunkt.
+- **Check-ins:** genau eine Zeile pro Kalendertag; das Datum ist
+  Primärschlüssel. Erneutes Speichern ersetzt den Tageseintrag.
+- **Anzeichen:** werden als stabile IDs gespeichert, nicht als Anzeigetext.
+  Dadurch bleiben Daten lesbar, wenn sich Formulierungen ändern.
+- **Regeln:** Geburtsdatum nicht in der Zukunft, Check-ins nur zwischen Geburt
+  und heute. Wird das Geburtsdatum nach hinten korrigiert, entfernt die
+  Transaktion Check-ins davor.
+- **Schema:** wird beim Build nach `app/schemas/` exportiert. Spätere
+  Migrationen bleiben dadurch nachvollziehbar; es gibt kein stilles Löschen.
+
+## JSON-Backup
+
+Der Export erzeugt eine lesbare, versionierte JSON-Datei. Der Import prüft
+zuerst die komplette Datei und ersetzt die lokalen Daten erst danach in einer
+Transaktion. Eine beschädigte Datei kann vorhandene Daten daher nicht
+teilweise überschreiben.
+
+Aufbau:
+
+```json
+{
+  "format": "baby-leap-tracker-backup",
+  "version": 1,
+  "exportedAt": "2026-12-02T12:00:00Z",
+  "profile": {
+    "babyName": "Mia",
+    "birthDate": "2026-01-01"
+  },
+  "checkIns": [
+    {
+      "date": "2026-02-23",
+      "signs": ["clinginess", "sleep"],
+      "note": "Abends unruhig"
+    }
+  ]
+}
+```
+
+Geprüft werden unter anderem:
+
+- Formatkennung und unterstützte Version (neuere Versionen werden mit Hinweis
+  abgelehnt),
+- gültige ISO-Daten und ein Geburtsdatum, das nicht in der Zukunft liegt,
+- Check-ins nur zwischen Geburt und heute, ohne doppelte Tage,
+- ausschließlich bekannte Anzeichen-IDs,
+- Längenbegrenzungen für Name, Notiz und Anzahl der Check-ins.
+
+Der Dateizugriff läuft über das Android Storage Access Framework. Die App
+braucht dafür keine Speicherberechtigung. Die Auswahl des Speicherorts erfolgt
+in Schritt 4 über die Oberfläche; `BackupManager` und `UriBackupStorage` stehen
+dafür bereits bereit.
+
 ## Technik
 
 - Kotlin 2.0.20 und Jetpack Compose (BOM 2024.09.03), Material 3
@@ -125,16 +190,24 @@ angepasste Fenster.
 - `java.time` für kalendarische Datumsberechnung in der lokalen Zeitzone
   (keine Differenz-Arithmetik über Millisekunden, damit Sommer-/Winterzeit
   keine Tage verschiebt)
+- Room 2.6.1 mit KSP für die lokale Datenbank
+- kotlinx.serialization für das versionierte JSON-Backup
+- Storage Access Framework für Dateiauswahl ohne Speicherberechtigung
 - minSdk 26, compileSdk/targetSdk 35
-- Android Gradle Plugin 8.6.1, Gradle 8.7, JDK 17, KSP für Room (Schritt 3)
+- Android Gradle Plugin 8.6.1, Gradle 8.7, JDK 17, KSP für Room
 
 ## Projektstruktur
 
 ```
 app/src/main/java/de/babyjumpscare/app/
 ├── MainActivity.kt              Einstiegspunkt, Edge-to-Edge
+├── BabyLeapApplication.kt       appweiter Datenbestand
+├── AppContainer.kt              manuelle Abhängigkeitsverwaltung
 ├── data/
-│   └── catalog/LeapCatalog.kt   fester Sprung-Katalog
+│   ├── catalog/LeapCatalog.kt   fester Sprung-Katalog
+│   ├── local/                   Room-Entitäten, DAOs und Datenbank
+│   ├── repository/              Datenbankzugriff und Datenregeln
+│   └── backup/                  JSON-Codec, Validierung und Dateizugriff
 ├── domain/
 │   ├── model/                   Datenmodelle ohne Android-Abhängigkeiten
 │   └── prediction/              LeapPredictionEngine, Konfiguration, Ergebnisse
@@ -144,6 +217,7 @@ app/src/main/java/de/babyjumpscare/app/
     ├── home/                    aktuelle Statusseite
     └── theme/                   Farben und Material-Theme
 
+app/schemas/...                  exportiertes Room-Schema
 app/src/test/java/...            Unit-Tests (JVM, ohne Gerät)
 ```
 
@@ -166,7 +240,7 @@ Auf dem Handy ablegen:
 
 ```sh
 sh scripts/save-apk.sh
-# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.3.apk
+# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.4.apk
 ```
 
 ## GitHub Actions
@@ -185,8 +259,9 @@ Minor-Nummer hoch:
 | `versionName` | `versionCode` | APK-Datei |
 | --- | --- | --- |
 | 0.3.0 | 3 | `BabyLeapTracker_v0.3.apk` |
-| 0.4.0 | 4 | `BabyLeapTracker_v0.4.apk` |
+| **0.4.0** | **4** | **`BabyLeapTracker_v0.4.apk`** |
 | 0.5.0 | 5 | `BabyLeapTracker_v0.5.apk` |
+| 1.0.0 | – | erster öffentlicher Release |
 
 - `versionName` steht in `app/build.gradle.kts` und bestimmt den Dateinamen
   `BabyLeapTracker_v<Major>.<Minor>.apk`.
@@ -211,6 +286,12 @@ Schritt 2 prüft die Engine: korrekte Lebenswochen in Kalenderdaten, stabile
 Berechnung über die Sommer-/Winterzeit-Umstellung, lokale Zeitzone, frühe und
 späte Verschiebungen, Verschiebungsgrenze, zusammengeführte Doppeleinträge,
 Datenabdeckung und Passungsberechnung.
+
+Schritt 3 prüft die Speicherung: JSON-Rundreise, stabile Anzeichen-IDs,
+Ablehnung fremder oder beschädigter Dateien, Versionsprüfung, Datums- und
+Bereichsvalidierung, doppelte Tage, unbekannte Anzeichen, Längenbegrenzungen
+sowie die Übersetzung zwischen Room-Zeilen und Domänenmodellen. Das
+Room-Schema selbst wird beim Build durch KSP geprüft.
 
 ## Lizenz
 
