@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Legt eine gebaute APK unter „Interner Speicher/BabyLeapTracker“ ab.
-# Während der Entwicklung heißt die Datei versionsgerecht z. B.
-# BabyLeapTracker_v0.5.apk (aus versionName 0.5.0).
+# Die Datei heißt versionsgerecht z. B. BabyLeapTracker_v1.0.apk
+# (aus versionName 1.0.0).
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)

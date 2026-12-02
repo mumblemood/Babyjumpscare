@@ -7,6 +7,7 @@ import de.babyjumpscare.app.data.backup.BackupManager
 import de.babyjumpscare.app.data.backup.BackupStorage
 import de.babyjumpscare.app.data.backup.UriBackupStorage
 import de.babyjumpscare.app.data.local.BabyLeapDatabase
+import de.babyjumpscare.app.data.photo.CheckInPhotoStore
 import de.babyjumpscare.app.data.repository.BabyLeapRepository
 import java.time.Clock
 
@@ -27,9 +28,13 @@ class AppContainer(context: Context) {
 
     val repository: BabyLeapRepository = BabyLeapRepository(database, clock)
 
+    /** Private Ablage für optionale Tagesfotos. */
+    val photoStore: CheckInPhotoStore = CheckInPhotoStore(appContext)
+
     private val backupCodec = BackupCodec(clock)
 
-    val backupManager: BackupManager = BackupManager(repository, backupCodec, clock)
+    val backupManager: BackupManager =
+        BackupManager(repository, backupCodec, photoStore, clock)
 
     /** Datei-Zugriff für eine über SAF ausgewählte Sicherung. */
     fun backupStorage(uri: Uri): BackupStorage =

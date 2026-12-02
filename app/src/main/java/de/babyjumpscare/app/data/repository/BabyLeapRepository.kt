@@ -52,6 +52,9 @@ class BabyLeapRepository(
     suspend fun getCheckIns(): List<DailyCheckIn> =
         checkInDao.getAll().map { it.toDomain() }
 
+    suspend fun getCheckIn(date: LocalDate): DailyCheckIn? =
+        checkInDao.get(date.toString())?.toDomain()
+
     /** Konsistenter Stand für Export und Anzeige. */
     suspend fun snapshot(): DataSnapshot = database.withTransaction {
         DataSnapshot(

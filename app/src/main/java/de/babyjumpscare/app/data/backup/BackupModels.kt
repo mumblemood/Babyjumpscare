@@ -29,4 +29,10 @@ data class BackupCheckIn(
     val date: String,
     val signs: List<String> = emptyList(),
     val note: String = "",
+    /**
+     * Optionaler Dateiname eines Tagesfotos. Ältere Sicherungen (Version 1)
+     * kennen das Feld nicht und werden weiterhin gelesen. Ohne Fotos
+     * exportierte Sicherungen lassen das Feld leer.
+     */
+    val photoFileName: String? = null,
 )

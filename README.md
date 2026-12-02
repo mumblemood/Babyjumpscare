@@ -23,7 +23,11 @@ Vorhersagegenauigkeit.
   Quengeligkeit, neues Interesse). Häufen sich typische Anzeichen früher oder
   später als im Standardmodell, verschiebt und gewichtet die App das erwartete
   Zeitfenster des aktuellen Sprungs dynamisch.
-- **Lokales Backup:** Export und Import der eigenen Daten als JSON-Datei.
+- **Ein Foto pro Tag:** Optional lässt sich zu jedem Check-in ein Foto
+  auswählen. Die App speichert eine verkleinerte lokale Kopie im privaten
+  App-Speicher; die Galerie bleibt unangetastet.
+- **Lokales Backup:** Export und Import der eigenen Daten als JSON-Datei,
+  wahlweise mit allen Tagesfotos als ZIP-Datei.
 
 ## Datenschutz
 
@@ -32,8 +36,9 @@ Im AndroidManifest ist bewusst **keine** `INTERNET`-Berechtigung eingetragen.
 
 Auch die automatische Cloud-Sicherung von Android ist deaktiviert
 (`android:allowBackup="false"`). Sicherungen erzeugt die App ausschließlich auf
-Wunsch als lokale JSON-Datei; den Speicherort wählt der Nutzer über den
-Systemdialog.
+Wunsch als lokale JSON- oder ZIP-Datei; den Speicherort wählt der Nutzer über
+den Systemdialog. Tagesfotos liegen als lokale Kopie im privaten App-Speicher
+und werden nur auf ausdrücklichen Wunsch in eine Sicherung gepackt.
 
 ## Projektstatus
 
@@ -48,8 +53,9 @@ Die App wird in vier prüfbaren Schritten aufgebaut:
   Tages-Check-in und Einstellungen.
 
 Die App ist damit funktional vollständig: Nach der einmaligen Einrichtung mit
-Geburtsdatum stehen Zeitstrahl, Kalender, täglicher Check-in sowie lokaler
-Export und Import direkt zur Verfügung.
+Geburtsdatum stehen Zeitstrahl, Kalender, täglicher Check-in mit optionalem Foto
+sowie lokaler Export und Import direkt zur Verfügung. Version 1.0.0 ist der
+erste öffentliche Release.
 
 ## Bedienung
 
@@ -61,12 +67,13 @@ Export und Import direkt zur Verfügung.
 3. **Kalender:** Monatsansicht mit farbigen Sprungphasen, Check-in-Punkten und
    Markierung für heute. Ein Tipp auf einen vergangenen Tag oder heute öffnet
    den Check-in für genau diesen Tag.
-4. **Tages-Check-in:** Bis zu fünf Beobachtungen anhaken und optional eine
-   Notiz ergänzen. Ein Tag ohne Anzeichen ist ausdrücklich erlaubt und zählt
-   als ruhiger Tag in die Berechnung. Vorhandene Einträge lassen sich ändern
-   oder löschen.
-5. **Mehr:** Profil bearbeiten, JSON-Sicherung exportieren oder importieren,
-   Datenschutzhinweise lesen und alle lokalen Daten löschen.
+4. **Tages-Check-in:** Bis zu fünf Beobachtungen anhaken, optional eine Notiz
+   ergänzen und auf Wunsch ein Foto auswählen. Ein Tag ohne Anzeichen ist
+   ausdrücklich erlaubt und zählt als ruhiger Tag in die Berechnung. Vorhandene
+   Einträge lassen sich ändern oder löschen; dabei wird auch das Foto entfernt.
+5. **Mehr:** Profil bearbeiten, Sicherung mit oder ohne Fotos exportieren,
+   JSON- und ZIP-Sicherungen importieren, Datenschutzhinweise lesen und alle
+   lokalen Daten inklusive Fotos löschen.
 
 ## Sprung-Katalog
 
@@ -153,53 +160,72 @@ Synchronisierung.
   Primärschlüssel. Erneutes Speichern ersetzt den Tageseintrag.
 - **Anzeichen:** werden als stabile IDs gespeichert, nicht als Anzeigetext.
   Dadurch bleiben Daten lesbar, wenn sich Formulierungen ändern.
+- **Fotos:** optional genau ein Foto pro Check-in. Die App speichert eine auf
+  1600 px verkleinerte JPEG-Kopie unter `files/checkin-photos/` und merkt sich
+  nur den Dateinamen in der Datenbank. Absolute Pfade stehen weder in der
+  Datenbank noch in Sicherungen.
 - **Regeln:** Geburtsdatum nicht in der Zukunft, Check-ins nur zwischen Geburt
   und heute. Wird das Geburtsdatum nach hinten korrigiert, entfernt die
-  Transaktion Check-ins davor.
-- **Schema:** wird beim Build nach `app/schemas/` exportiert. Spätere
-  Migrationen bleiben dadurch nachvollziehbar; es gibt kein stilles Löschen.
+  Transaktion Check-ins und zugehörige Fotos davor.
+- **Schema:** wird beim Build nach `app/schemas/` exportiert. Version 2 ergänzt
+  den optionalen Fotoverweis; die Migration 1 → 2 erhält alle bestehenden
+  Check-ins. Spätere Migrationen bleiben dadurch nachvollziehbar; es gibt kein
+  stilles Löschen.
 
-## JSON-Backup
+## Sicherung
 
-Der Export erzeugt eine lesbare, versionierte JSON-Datei. Der Import prüft
-zuerst die komplette Datei und ersetzt die lokalen Daten erst danach in einer
-Transaktion. Eine beschädigte Datei kann vorhandene Daten daher nicht
-teilweise überschreiben.
+Der Export erzeugt entweder eine lesbare, versionierte JSON-Datei (ohne Fotos)
+oder eine ZIP-Datei mit derselben `backup.json` und allen Tagesfotos. Der
+Import erkennt beide Formate an den ersten Bytes und prüft zuerst die komplette
+Datei. Erst danach werden lokale Daten und Fotos ersetzt. Eine beschädigte
+Datei kann vorhandene Daten daher nicht teilweise überschreiben.
 
-Aufbau:
+Aufbau der JSON-Datei (Version 2):
 
 ```json
 {
   "format": "baby-leap-tracker-backup",
-  "version": 1,
+  "version": 2,
   "exportedAt": "2026-12-02T12:00:00Z",
   "profile": {
-    "babyName": "Mia",
+    "babyName": "Merle",
     "birthDate": "2026-01-01"
   },
   "checkIns": [
     {
       "date": "2026-02-23",
       "signs": ["clinginess", "sleep"],
-      "note": "Abends unruhig"
+      "note": "Abends unruhig",
+      "photoFileName": "2026-02-23-123e4567-e89b-12d3-a456-426614174000.jpg"
     }
   ]
 }
 ```
 
+Die ZIP-Variante enthält:
+
+```
+backup.json
+photos/2026-02-23-123e4567-e89b-12d3-a456-426614174000.jpg
+```
+
 Geprüft werden unter anderem:
 
 - Formatkennung und unterstützte Version (neuere Versionen werden mit Hinweis
-  abgelehnt),
+  abgelehnt; Version 1 bleibt ohne Fotos lesbar),
 - gültige ISO-Daten und ein Geburtsdatum, das nicht in der Zukunft liegt,
 - Check-ins nur zwischen Geburt und heute, ohne doppelte Tage,
 - ausschließlich bekannte Anzeichen-IDs,
+- sichere Foto-Dateinamen ohne Pfadtrenner,
+- vorhandene Fotos für jeden Fotoverweis,
+- Größenbegrenzungen pro Foto, in Summe und für die JSON-Datei,
 - Längenbegrenzungen für Name, Notiz und Anzahl der Check-ins.
 
 Der Dateizugriff läuft über das Android Storage Access Framework. Die App
 braucht dafür keine Speicherberechtigung. Export und Import starten aus der
 Ansicht „Mehr“; den Speicherort und Dateinamen wählt der Nutzer im
-Systemdialog.
+Systemdialog. Beim Export lässt sich wählen, ob die Fotos mit in die ZIP-Datei
+sollen.
 
 ## Technik
 
@@ -211,7 +237,9 @@ Systemdialog.
   keine Tage verschiebt)
 - Room 2.6.1 mit KSP für die lokale Datenbank
 - kotlinx.serialization für das versionierte JSON-Backup
-- Storage Access Framework für Dateiauswahl ohne Speicherberechtigung
+- ZIP-Container für Sicherungen mit Fotos; Bilder werden lokal verkleinert
+  und als JPEG im privaten App-Speicher abgelegt
+- Storage Access Framework für Datei- und Fotoauswahl ohne Speicherberechtigung
 - minSdk 26, compileSdk/targetSdk 35
 - Android Gradle Plugin 8.6.1, Gradle 8.7, JDK 17, KSP für Room
 
@@ -224,9 +252,10 @@ app/src/main/java/de/babyjumpscare/app/
 ├── AppContainer.kt              manuelle Abhängigkeitsverwaltung
 ├── data/
 │   ├── catalog/LeapCatalog.kt   fester Sprung-Katalog
-│   ├── local/                   Room-Entitäten, DAOs und Datenbank
+│   ├── local/                   Room-Entitäten, DAOs, Datenbank und Migration
 │   ├── repository/              Datenbankzugriff und Datenregeln
-│   └── backup/                  JSON-Codec, Validierung und Dateizugriff
+│   ├── photo/                   Tagesfotos: Namen und private Ablage
+│   └── backup/                  JSON-Codec, ZIP-Container und Dateizugriff
 ├── domain/
 │   ├── model/                   Datenmodelle ohne Android-Abhängigkeiten
 │   └── prediction/              LeapPredictionEngine, Konfiguration, Ergebnisse
@@ -239,7 +268,7 @@ app/src/main/java/de/babyjumpscare/app/
     ├── calendar/                Monatsraster und Kalenderlogik
     ├── checkin/                 Tages-Check-in als Bottom Sheet
     ├── settings/                Profil, Backup, Datenschutz
-    ├── components/              Datumsfeld, Statusmarke, Kopfzeilen
+    ├── components/              Datumsfeld, Statusmarke, Fotoanzeige
     └── theme/                   Farben und Material-Theme
 
 app/schemas/...                  exportiertes Room-Schema
@@ -265,7 +294,7 @@ Auf dem Handy ablegen:
 
 ```sh
 sh scripts/save-apk.sh
-# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.5.apk
+# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v1.0.apk
 ```
 
 ## GitHub Actions
@@ -278,25 +307,25 @@ heruntergeladen werden kann.
 
 ## Versionierung
 
-Bis zum ersten öffentlichen Release zählt jede funktionierende Testversion die
-Minor-Nummer hoch:
+Bis zum ersten öffentlichen Release zählte jede funktionierende Testversion die
+Minor-Nummer hoch. Mit `1.0.0` ist die App erstmals öffentlich:
 
 | `versionName` | `versionCode` | APK-Datei |
 | --- | --- | --- |
 | 0.3.0 | 3 | `BabyLeapTracker_v0.3.apk` |
 | 0.4.0 | 4 | `BabyLeapTracker_v0.4.apk` |
-| **0.5.0** | **5** | **`BabyLeapTracker_v0.5.apk`** |
-| 1.0.0 | – | erster öffentlicher Release |
+| 0.5.0 | 5 | `BabyLeapTracker_v0.5.apk` |
+| **1.0.0** | **6** | **`BabyLeapTracker_v1.0.apk`** |
 
 - `versionName` steht in `app/build.gradle.kts` und bestimmt den Dateinamen
   `BabyLeapTracker_v<Major>.<Minor>.apk`.
 - `versionCode` muss bei jeder neuen APK hochgezählt werden, damit Android das
-  Update über die bestehende Installation legt.
-- Bei jeder Übergabe wird die Minor-Nummer erhöht; der Patch-Stand bleibt
-  intern.
-- Der erste öffentliche Release bekommt `1.0.0`.
+  Update über die bestehende Installation legt. `1.0.0` verwendet `6`, damit
+  sich bestehende 0.5-Installationen aktualisieren lassen.
+- Nach dem öffentlichen Release zählt bei Fehlerbehebungen die Patch-Nummer
+  hoch; die Minor-Nummer bleibt für neue Funktionen.
 - Der Workflow entfernt die vorherige APK aus `latest` und stellt immer nur die
-  aktuelle 0.x-Datei bereit.
+  aktuelle Datei bereit.
 
 ## Tests
 
@@ -315,8 +344,9 @@ Datenabdeckung und Passungsberechnung.
 Schritt 3 prüft die Speicherung: JSON-Rundreise, stabile Anzeichen-IDs,
 Ablehnung fremder oder beschädigter Dateien, Versionsprüfung, Datums- und
 Bereichsvalidierung, doppelte Tage, unbekannte Anzeichen, Längenbegrenzungen
-sowie die Übersetzung zwischen Room-Zeilen und Domänenmodellen. Das
-Room-Schema selbst wird beim Build durch KSP geprüft.
+sowie die Übersetzung zwischen Room-Zeilen und Domänenmodellen. Zusätzlich
+werden Foto-Dateinamen, ZIP-Rundreisen, sichere Archiveinträge und fehlende
+Fotos geprüft. Das Room-Schema selbst wird beim Build durch KSP geprüft.
 
 Schritt 4 prüft die reine Kalenderlogik: Montag als Wochenstart, führende und
 abschließende Leerzellen, fünf- und sechszeilige Monate, Schaltjahr-Februar,

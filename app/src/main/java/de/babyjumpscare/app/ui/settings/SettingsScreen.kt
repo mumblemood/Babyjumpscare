@@ -68,7 +68,7 @@ import java.time.LocalDate
 fun SettingsScreen(
     state: AppUiState,
     onSaveProfile: (LocalDate, String?, onSaved: () -> Unit) -> Unit,
-    onExport: (Uri) -> Unit,
+    onExport: (Uri, Boolean) -> Unit,
     onImport: (Uri) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
@@ -76,11 +76,17 @@ fun SettingsScreen(
     val profile = state.profile ?: return
     var showProfileDialog by rememberSaveable { mutableStateOf(false) }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
+    var showExportDialog by rememberSaveable { mutableStateOf(false) }
 
-    val createBackupLauncher = rememberLauncherForActivityResult(
+    val createJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
     ) { uri: Uri? ->
-        if (uri != null) onExport(uri)
+        if (uri != null) onExport(uri, false)
+    }
+    val createZipLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri: Uri? ->
+        if (uri != null) onExport(uri, true)
     }
     val openBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -141,7 +147,7 @@ fun SettingsScreen(
                 }
                 Text(
                     text = "Wird das Geburtsdatum nach hinten korrigiert, entfernt " +
-                        "die App Check-ins, die vor dem neuen Datum liegen.",
+                        "die App Check-ins und Fotos, die vor dem neuen Datum liegen.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                 )
@@ -151,18 +157,15 @@ fun SettingsScreen(
         item {
             SettingsCard(title = "Lokale Sicherung") {
                 Text(
-                    text = "Die Sicherung ist eine lesbare JSON-Datei mit Profil und " +
-                        "allen Check-ins. Sie bleibt auf dem von dir gewählten " +
-                        "Speicherort; die App lädt nichts hoch.",
+                    text = "Die Sicherung enthält Profil und alle Check-ins. Fotos " +
+                        "können wahlweise mit in eine ZIP-Datei gepackt werden. " +
+                        "Alles bleibt auf dem von dir gewählten Speicherort; die " +
+                        "App lädt nichts hoch.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Muted,
                 )
                 Button(
-                    onClick = {
-                        createBackupLauncher.launch(
-                            "baby-leap-tracker-${state.today}.json",
-                        )
-                    },
+                    onClick = { showExportDialog = true },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -179,6 +182,7 @@ fun SettingsScreen(
                         openBackupLauncher.launch(
                             arrayOf(
                                 "application/json",
+                                "application/zip",
                                 "text/plain",
                                 "application/octet-stream",
                             ),
@@ -197,7 +201,8 @@ fun SettingsScreen(
                 }
                 Text(
                     text = "Beim Import wird die komplette Datei geprüft, bevor " +
-                        "lokale Daten ersetzt werden.",
+                        "lokale Daten und Fotos ersetzt werden. JSON- und " +
+                        "ZIP-Sicherungen werden erkannt.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                 )
@@ -226,7 +231,8 @@ fun SettingsScreen(
                             text = "Die App hat keine Internetberechtigung. Es gibt " +
                                 "kein Konto, keine Cloud-Synchronisierung, keine Werbung " +
                                 "und keine Analyse. Auch die automatische Android-" +
-                                "Cloud-Sicherung ist deaktiviert.",
+                                "Cloud-Sicherung ist deaktiviert. Tagesfotos bleiben " +
+                                "als lokale Kopie im privaten App-Speicher.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Muted,
                         )
@@ -279,8 +285,9 @@ fun SettingsScreen(
                         color = Danger,
                     )
                     Text(
-                        text = "Entfernt Profil und alle Check-ins von diesem Gerät. " +
-                            "Bereits exportierte JSON-Dateien bleiben erhalten.",
+                        text = "Entfernt Profil, alle Check-ins und alle Tagesfotos " +
+                            "von diesem Gerät. Bereits exportierte Sicherungen " +
+                            "bleiben erhalten.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
@@ -313,14 +320,53 @@ fun SettingsScreen(
         )
     }
 
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text("Sicherung exportieren") },
+            text = {
+                Text(
+                    "Mit Fotos entsteht eine ZIP-Datei, die zusätzlich alle " +
+                        "Tagesfotos enthält. Ohne Fotos entsteht eine kleinere, " +
+                        "lesbare JSON-Datei.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showExportDialog = false
+                        createZipLauncher.launch(
+                            "baby-leap-tracker-${state.today}.zip",
+                        )
+                    },
+                ) {
+                    Text("Mit Fotos (ZIP)")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showExportDialog = false
+                        createJsonLauncher.launch(
+                            "baby-leap-tracker-${state.today}.json",
+                        )
+                    },
+                ) {
+                    Text("Ohne Fotos (JSON)")
+                }
+            },
+        )
+    }
+
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Alle Daten löschen?") },
             text = {
                 Text(
-                    "Profil und alle Check-ins werden dauerhaft von diesem Gerät " +
-                        "entfernt. Eine zuvor exportierte Sicherung bleibt bestehen.",
+                    "Profil, alle Check-ins und alle Tagesfotos werden dauerhaft " +
+                        "von diesem Gerät entfernt. Eine zuvor exportierte Sicherung " +
+                        "bleibt bestehen.",
                 )
             },
             confirmButton = {

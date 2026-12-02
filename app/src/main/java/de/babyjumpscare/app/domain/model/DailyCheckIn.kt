@@ -13,6 +13,14 @@ data class DailyCheckIn(
     val date: LocalDate,
     val signs: Set<ObservationSign> = emptySet(),
     val note: String = "",
+    /**
+     * Dateiname des optionalen Tagesfotos im privaten App-Speicher.
+     *
+     * Der Name ist bewusst kein Pfad: Die Oberfläche löst ihn über
+     * `CheckInPhotoStore` auf. Dadurch bleiben Datenbank und Sicherung frei von
+     * absoluten Pfaden, die sich zwischen Installationen ändern.
+     */
+    val photoFileName: String? = null,
 ) {
     /** Tagesintensität zwischen 0 und 1; jedes Anzeichen zählt gleich viel. */
     val intensity: Double

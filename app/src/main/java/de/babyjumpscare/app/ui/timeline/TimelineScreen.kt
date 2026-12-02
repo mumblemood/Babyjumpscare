@@ -50,6 +50,7 @@ import de.babyjumpscare.app.domain.prediction.LeapStatus
 import de.babyjumpscare.app.ui.AppUiState
 import de.babyjumpscare.app.ui.ageText
 import de.babyjumpscare.app.ui.components.LegendDot
+import de.babyjumpscare.app.ui.components.PhotoFile
 import de.babyjumpscare.app.ui.components.ScreenHeader
 import de.babyjumpscare.app.ui.components.SectionTitle
 import de.babyjumpscare.app.ui.components.StatusChip
@@ -64,6 +65,7 @@ import de.babyjumpscare.app.ui.theme.Mint
 import de.babyjumpscare.app.ui.theme.Muted
 import de.babyjumpscare.app.ui.theme.Surface
 import de.babyjumpscare.app.ui.theme.SurfaceHigh
+import java.io.File
 import java.time.LocalDate
 
 /**
@@ -77,6 +79,7 @@ import java.time.LocalDate
 @Composable
 fun TimelineScreen(
     state: AppUiState,
+    todayPhoto: File?,
     onOpenCheckIn: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,6 +104,7 @@ fun TimelineScreen(
                 prediction = overview.activeLeap ?: overview.nextLeap,
                 isActive = overview.activeLeap != null,
                 todayCheckIn = todayCheckIn,
+                todayPhoto = todayPhoto,
                 today = state.today,
                 onOpenCheckIn = onOpenCheckIn,
                 modifier = Modifier.padding(bottom = 16.dp),
@@ -152,6 +156,7 @@ private fun TodayCard(
     prediction: LeapPrediction?,
     isActive: Boolean,
     todayCheckIn: DailyCheckIn?,
+    todayPhoto: File?,
     today: LocalDate,
     onOpenCheckIn: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
@@ -220,6 +225,16 @@ private fun TodayCard(
             }
 
             HorizontalDivider(color = Line)
+
+            if (todayPhoto != null) {
+                PhotoFile(
+                    file = todayPhoto,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

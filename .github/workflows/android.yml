@@ -74,8 +74,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Baby Leap Tracker - neueste Testversion
-          prerelease: true
+          name: Baby Leap Tracker - aktuelle Version
+          prerelease: false
           overwrite_files: true
           body: Automatisch aus dem Hauptzweig gebaut. APK herunterladen und auf dem Handy installieren.
           files: ${{ steps.apk.outputs.name }}

@@ -1,5 +1,9 @@
 package de.babyjumpscare.app.ui.checkin
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +19,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -25,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,11 +44,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.babyjumpscare.app.domain.model.DailyCheckIn
 import de.babyjumpscare.app.domain.model.ObservationSign
+import de.babyjumpscare.app.ui.components.PhotoFile
+import de.babyjumpscare.app.ui.components.PhotoUri
 import de.babyjumpscare.app.ui.germanLong
 import de.babyjumpscare.app.ui.theme.Danger
 import de.babyjumpscare.app.ui.theme.Line
@@ -50,6 +59,7 @@ import de.babyjumpscare.app.ui.theme.Mint
 import de.babyjumpscare.app.ui.theme.Muted
 import de.babyjumpscare.app.ui.theme.Surface
 import de.babyjumpscare.app.ui.theme.SurfaceHigh
+import java.io.File
 import java.time.LocalDate
 
 /**
@@ -64,8 +74,9 @@ import java.time.LocalDate
 fun CheckInSheet(
     date: LocalDate,
     existing: DailyCheckIn?,
+    existingPhoto: File?,
     onDismiss: () -> Unit,
-    onSave: (DailyCheckIn, onSaved: () -> Unit) -> Unit,
+    onSave: (DailyCheckIn, Uri?, Boolean, onSaved: () -> Unit) -> Unit,
     onDelete: (LocalDate, onDeleted: () -> Unit) -> Unit,
 ) {
     var selected by rememberSaveable(date, stateSaver = observationSignSetSaver) {
@@ -75,8 +86,21 @@ fun CheckInSheet(
         mutableStateOf(existing?.note.orEmpty())
     }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var pickedPhotoText by rememberSaveable(date) { mutableStateOf<String?>(null) }
+    var removePhoto by rememberSaveable(date) { mutableStateOf(false) }
+    val pickedPhoto = pickedPhotoText?.let(Uri::parse)
+    val hasPhoto = pickedPhoto != null || (existingPhoto != null && !removePhoto)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val intensity = selected.size.toDouble() / ObservationSign.entries.size
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            pickedPhotoText = uri.toString()
+            removePhoto = false
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -176,6 +200,98 @@ fun CheckInSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            Text(
+                text = "Foto des Tages",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            val previewModifier = Modifier
+                .fillMaxWidth()
+                .height(190.dp)
+                .clip(RoundedCornerShape(16.dp))
+            when {
+                pickedPhoto != null -> PhotoUri(
+                    uri = pickedPhoto,
+                    modifier = previewModifier,
+                )
+
+                existingPhoto != null && !removePhoto -> PhotoFile(
+                    file = existingPhoto,
+                    modifier = previewModifier,
+                )
+
+                else -> Surface(
+                    color = SurfaceHigh.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Line),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(110.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            text = "Noch kein Foto",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Muted,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly,
+                            ),
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text(if (hasPhoto) "Foto ändern" else "Foto hinzufügen")
+                }
+                if (hasPhoto) {
+                    TextButton(
+                        onClick = {
+                            pickedPhotoText = null
+                            removePhoto = true
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = null,
+                            tint = Danger,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text("Entfernen", color = Danger)
+                    }
+                }
+            }
+            Text(
+                text = "Das Foto wird als lokale Kopie im privaten App-Speicher " +
+                    "abgelegt. Es verlässt das Gerät nicht und kann optional in " +
+                    "eine Sicherung aufgenommen werden.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+            )
+
             Button(
                 onClick = {
                     onSave(
@@ -184,6 +300,8 @@ fun CheckInSheet(
                             signs = selected,
                             note = note.trim(),
                         ),
+                        pickedPhoto,
+                        removePhoto,
                     ) { onDismiss() }
                 },
                 modifier = Modifier
@@ -222,8 +340,9 @@ fun CheckInSheet(
             title = { Text("Eintrag löschen?") },
             text = {
                 Text(
-                    "Der Check-in vom ${date.germanLong()} wird dauerhaft entfernt. " +
-                        "Die Vorhersage wird danach neu berechnet.",
+                    "Der Check-in vom ${date.germanLong()} wird dauerhaft entfernt, " +
+                        "inklusive eines vorhandenen Fotos. Die Vorhersage wird " +
+                        "danach neu berechnet.",
                 )
             },
             confirmButton = {

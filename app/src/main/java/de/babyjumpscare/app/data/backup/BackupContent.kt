@@ -18,4 +18,5 @@ data class BackupInfo(
     val birthDate: LocalDate,
     val babyName: String?,
     val checkInCount: Int,
+    val photoCount: Int = 0,
 )

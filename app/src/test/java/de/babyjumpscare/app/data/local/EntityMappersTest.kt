@@ -53,6 +53,7 @@ class EntityMappersTest {
             date = date,
             signs = setOf(ObservationSign.SLEEP, ObservationSign.FUSSINESS),
             note = "Abends unruhig",
+            photoFileName = "2026-02-23-123e4567-e89b-12d3-a456-426614174000.jpg",
         )
 
         val entity = domain.toEntity(updatedAt)
@@ -62,5 +63,6 @@ class EntityMappersTest {
         assertEquals(date, entity.toDomain().date)
         assertEquals(domain.signs, entity.toDomain().signs)
         assertEquals(domain.note, entity.toDomain().note)
+        assertEquals(domain.photoFileName, entity.toDomain().photoFileName)
     }
 }

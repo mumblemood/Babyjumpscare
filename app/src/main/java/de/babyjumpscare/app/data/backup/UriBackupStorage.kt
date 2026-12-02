@@ -5,6 +5,8 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * Sicherungsdatei, die der Nutzer über den Android-Dateiauswahldialog
@@ -18,23 +20,23 @@ class UriBackupStorage(
     private val uri: Uri,
 ) : BackupStorage {
 
-    override suspend fun readText(): String = withContext(Dispatchers.IO) {
-        try {
-            contentResolver.openInputStream(uri)?.use { stream ->
-                stream.bufferedReader(Charsets.UTF_8).readText()
-            } ?: throw BackupException("Die Datei konnte nicht geöffnet werden.")
-        } catch (error: IOException) {
-            throw BackupException("Die Datei konnte nicht gelesen werden.", error)
+    override suspend fun <T> read(block: (InputStream) -> T): T =
+        withContext(Dispatchers.IO) {
+            try {
+                contentResolver.openInputStream(uri)?.use(block)
+                    ?: throw BackupException("Die Datei konnte nicht geöffnet werden.")
+            } catch (error: IOException) {
+                throw BackupException("Die Datei konnte nicht gelesen werden.", error)
+            }
         }
-    }
 
-    override suspend fun writeText(text: String): Unit = withContext(Dispatchers.IO) {
-        try {
-            contentResolver.openOutputStream(uri, "wt")?.use { stream ->
-                stream.bufferedWriter(Charsets.UTF_8).use { writer -> writer.write(text) }
-            } ?: throw BackupException("Die Datei konnte nicht geöffnet werden.")
-        } catch (error: IOException) {
-            throw BackupException("Die Sicherung konnte nicht geschrieben werden.", error)
+    override suspend fun <T> write(block: (OutputStream) -> T): T =
+        withContext(Dispatchers.IO) {
+            try {
+                contentResolver.openOutputStream(uri, "wt")?.use(block)
+                    ?: throw BackupException("Die Datei konnte nicht geöffnet werden.")
+            } catch (error: IOException) {
+                throw BackupException("Die Sicherung konnte nicht geschrieben werden.", error)
+            }
         }
-    }
 }

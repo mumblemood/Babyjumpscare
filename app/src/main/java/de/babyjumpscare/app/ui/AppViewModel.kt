@@ -1,11 +1,13 @@
 package de.babyjumpscare.app.ui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import de.babyjumpscare.app.AppContainer
 import de.babyjumpscare.app.data.backup.BackupManager
 import de.babyjumpscare.app.data.backup.BackupStorage
+import de.babyjumpscare.app.data.photo.CheckInPhotoStore
 import de.babyjumpscare.app.data.repository.BabyLeapRepository
 import de.babyjumpscare.app.domain.model.BabyProfile
 import de.babyjumpscare.app.domain.model.DailyCheckIn
@@ -61,6 +63,7 @@ data class UiMessage(
 class AppViewModel(
     private val repository: BabyLeapRepository,
     private val backupManager: BackupManager,
+    private val photoStore: CheckInPhotoStore,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -101,36 +104,101 @@ class AppViewModel(
     ) {
         launchAction {
             repository.saveProfile(birthDate = birthDate, babyName = babyName)
+            // Beim Verschieben des Geburtsdatums können Check-ins entfallen.
+            val remainingPhotos = repository.getCheckIns()
+                .mapNotNull { it.photoFileName }
+                .toSet()
+            withContext(Dispatchers.IO) {
+                photoStore.retainOnly(remainingPhotos)
+            }
             _messages.emit(UiMessage("Profil gespeichert."))
             onSaved()
         }
     }
 
-    fun saveCheckIn(checkIn: DailyCheckIn, onSaved: () -> Unit = {}) {
+    /**
+     * Speichert einen Tages-Check-in und verwaltet das optionale Foto.
+     *
+     * [photoUri] ist ein frisch ausgewähltes Bild. Ist es `null`, bleibt das
+     * bisherige Foto erhalten, sofern [removePhoto] nicht gesetzt ist.
+     */
+    fun saveCheckIn(
+        checkIn: DailyCheckIn,
+        photoUri: Uri? = null,
+        removePhoto: Boolean = false,
+        onSaved: () -> Unit = {},
+    ) {
         launchAction {
-            repository.saveCheckIn(checkIn)
-            _messages.emit(UiMessage("Check-in für ${checkIn.date.germanShort()} gespeichert."))
+            val previous = repository.getCheckIn(checkIn.date)
+            var photoName = if (removePhoto) null else previous?.photoFileName
+
+            if (photoUri != null) {
+                val newName = withContext(Dispatchers.IO) {
+                    photoStore.save(photoUri, checkIn.date)
+                }
+                photoName = newName
+            }
+
+            try {
+                repository.saveCheckIn(checkIn.copy(photoFileName = photoName))
+            } catch (error: Exception) {
+                if (photoUri != null && photoName != previous?.photoFileName) {
+                    withContext(Dispatchers.IO) { photoStore.delete(photoName) }
+                }
+                throw error
+            }
+
+            if (
+                previous?.photoFileName != null &&
+                previous.photoFileName != photoName
+            ) {
+                withContext(Dispatchers.IO) {
+                    photoStore.delete(previous.photoFileName)
+                }
+            }
+
+            _messages.emit(
+                UiMessage(
+                    "Check-in für ${checkIn.date.germanShort()} gespeichert" +
+                        if (photoName != null) " – Foto inklusive." else ".",
+                ),
+            )
             onSaved()
         }
     }
 
     fun deleteCheckIn(date: LocalDate, onDeleted: () -> Unit = {}) {
         launchAction {
+            val existing = repository.getCheckIn(date)
             repository.deleteCheckIn(date)
+            withContext(Dispatchers.IO) {
+                photoStore.delete(existing?.photoFileName)
+            }
             _messages.emit(UiMessage("Check-in für ${date.germanShort()} entfernt."))
             onDeleted()
         }
     }
 
-    fun exportBackup(storage: BackupStorage, onFinished: () -> Unit = {}) {
+    fun exportBackup(
+        storage: BackupStorage,
+        includePhotos: Boolean,
+        onFinished: () -> Unit = {},
+    ) {
         launchAction {
             val info = withContext(Dispatchers.IO) {
-                backupManager.exportTo(storage)
+                backupManager.exportTo(storage, includePhotos)
+            }
+            val photoText = if (info.photoCount > 0) {
+                " und ${info.photoCount} " +
+                    if (info.photoCount == 1) "Foto" else "Fotos"
+            } else {
+                ""
             }
             _messages.emit(
                 UiMessage(
                     "Sicherung mit ${info.checkInCount} " +
-                        "${if (info.checkInCount == 1) "Check-in" else "Check-ins"} gespeichert.",
+                        "${if (info.checkInCount == 1) "Check-in" else "Check-ins"}" +
+                        "$photoText gespeichert.",
                 ),
             )
             onFinished()
@@ -142,10 +210,17 @@ class AppViewModel(
             val info = withContext(Dispatchers.IO) {
                 backupManager.importFrom(storage)
             }
+            val photoText = if (info.photoCount > 0) {
+                " und ${info.photoCount} " +
+                    if (info.photoCount == 1) "Foto" else "Fotos"
+            } else {
+                ""
+            }
             _messages.emit(
                 UiMessage(
                     "Sicherung übernommen: ${info.checkInCount} " +
-                        "${if (info.checkInCount == 1) "Check-in" else "Check-ins"}.",
+                        "${if (info.checkInCount == 1) "Check-in" else "Check-ins"}" +
+                        "$photoText.",
                 ),
             )
             onFinished()
@@ -155,6 +230,7 @@ class AppViewModel(
     fun resetAll(onFinished: () -> Unit = {}) {
         launchAction {
             repository.clearAll()
+            withContext(Dispatchers.IO) { photoStore.deleteAll() }
             _messages.emit(UiMessage("Alle lokalen Daten wurden gelöscht."))
             onFinished()
         }
@@ -183,6 +259,7 @@ class AppViewModel(
                     AppViewModel(
                         repository = container.repository,
                         backupManager = container.backupManager,
+                        photoStore = container.photoStore,
                         clock = container.clock,
                     ) as T
             }

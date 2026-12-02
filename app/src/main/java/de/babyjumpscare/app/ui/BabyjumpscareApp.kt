@@ -145,6 +145,9 @@ private fun MainScreen(
             when (tabs[selectedTabIndex]) {
                 AppTab.TIMELINE -> TimelineScreen(
                     state = state,
+                    todayPhoto = state.checkInsByDate[state.today]
+                        ?.photoFileName
+                        ?.let(container.photoStore::file),
                     onOpenCheckIn = { checkInDateText = it.toString() },
                 )
 
@@ -156,7 +159,12 @@ private fun MainScreen(
                 AppTab.SETTINGS -> SettingsScreen(
                     state = state,
                     onSaveProfile = viewModel::saveProfile,
-                    onExport = { uri -> viewModel.exportBackup(container.backupStorage(uri)) },
+                    onExport = { uri, includePhotos ->
+                        viewModel.exportBackup(
+                            storage = container.backupStorage(uri),
+                            includePhotos = includePhotos,
+                        )
+                    },
                     onImport = { uri -> viewModel.importBackup(container.backupStorage(uri)) },
                     onReset = { viewModel.resetAll() },
                 )
@@ -169,6 +177,9 @@ private fun MainScreen(
         CheckInSheet(
             date = date,
             existing = state.checkInsByDate[date],
+            existingPhoto = state.checkInsByDate[date]
+                ?.photoFileName
+                ?.let(container.photoStore::file),
             onDismiss = { checkInDateText = null },
             onSave = viewModel::saveCheckIn,
             onDelete = viewModel::deleteCheckIn,

@@ -31,6 +31,7 @@ class BackupCodecTest {
             date = LocalDate.of(2026, 2, 24),
             signs = setOf(ObservationSign.SLEEP, ObservationSign.CLINGINESS),
             note = "Unruhige Nacht",
+            photoFileName = "2026-02-24-123e4567-e89b-12d3-a456-426614174000.jpg",
         ),
         DailyCheckIn(
             date = LocalDate.of(2026, 2, 23),
@@ -59,6 +60,49 @@ class BackupCodecTest {
             content.checkIns[1].signs,
         )
         assertEquals("Unruhige Nacht", content.checkIns[1].note)
+        assertEquals(
+            "2026-02-24-123e4567-e89b-12d3-a456-426614174000.jpg",
+            content.checkIns[1].photoFileName,
+        )
+        assertEquals(null, content.checkIns[0].photoFileName)
+    }
+
+    @Test
+    fun `version 1 backup without photo field is still accepted`() {
+        val content = codec.decode(
+            documentJson(
+                version = 1,
+                checkIns = """[
+                    {"date": "2026-02-23", "signs": ["sleep"], "note": "Alter Eintrag"}
+                ]""",
+            ),
+            today = today,
+        )
+
+        assertEquals(1, content.formatVersion)
+        assertEquals(LocalDate.of(2026, 2, 23), content.checkIns.single().date)
+        assertEquals(setOf(ObservationSign.SLEEP), content.checkIns.single().signs)
+        assertEquals("Alter Eintrag", content.checkIns.single().note)
+        assertEquals(null, content.checkIns.single().photoFileName)
+    }
+
+    @Test
+    fun `invalid photo file name is rejected`() {
+        assertBackupError("ungültiges Foto") {
+            codec.decode(
+                documentJson(
+                    checkIns = """[
+                        {
+                          "date": "2026-02-23",
+                          "signs": ["sleep"],
+                          "note": "",
+                          "photoFileName": "../../etc/passwd.jpg"
+                        }
+                    ]""",
+                ),
+                today = today,
+            )
+        }
     }
 
     @Test

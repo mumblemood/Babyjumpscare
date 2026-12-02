@@ -17,4 +17,6 @@ data class CheckInEntity(
     val signs: Set<ObservationSign>,
     val note: String,
     val updatedAt: Long,
+    /** Optionaler Dateiname des Tagesfotos im privaten App-Speicher. */
+    val photoFileName: String? = null,
 )

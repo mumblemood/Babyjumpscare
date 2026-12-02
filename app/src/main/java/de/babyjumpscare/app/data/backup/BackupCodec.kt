@@ -1,5 +1,6 @@
 package de.babyjumpscare.app.data.backup
 
+import de.babyjumpscare.app.data.photo.PhotoNames
 import de.babyjumpscare.app.domain.model.BabyProfile
 import de.babyjumpscare.app.domain.model.DailyCheckIn
 import de.babyjumpscare.app.domain.model.ObservationSign
@@ -53,6 +54,7 @@ class BackupCodec(
                         date = checkIn.date.toString(),
                         signs = checkIn.signs.map { it.id }.sorted(),
                         note = checkIn.note,
+                        photoFileName = checkIn.photoFileName,
                     )
                 },
         )
@@ -102,6 +104,7 @@ class BackupCodec(
                 date = parseDate(checkIn.date, "Check-in-Datum"),
                 signs = checkIn.signs.mapNotNull { ObservationSign.fromId(it.trim()) }.toSet(),
                 note = checkIn.note,
+                photoFileName = checkIn.photoFileName,
             )
         }
 
@@ -183,6 +186,13 @@ class BackupCodec(
                     )
                 }
             }
+            checkIn.photoFileName?.let { name ->
+                if (!PhotoNames.isValid(name)) {
+                    throw BackupException(
+                        "Der Check-in vom $date verweist auf ein ungültiges Foto: \"$name\".",
+                    )
+                }
+            }
         }
     }
 
@@ -210,8 +220,13 @@ class BackupCodec(
         /** Kennung im Feld `format`; verhindert das Einlesen fremder JSON-Dateien. */
         const val FORMAT = "baby-leap-tracker-backup"
 
-        /** Aktuell unterstützte Formatversion. */
-        const val CURRENT_VERSION = 1
+        /**
+         * Aktuell unterstützte Formatversion.
+         *
+         * Version 2 ergänzt den optionalen Fotoverweis pro Check-in. Version 1
+         * bleibt ohne Fotos vollständig lesbar.
+         */
+        const val CURRENT_VERSION = 2
 
         /** Schutzgrenze gegen absurd große oder fehlerhafte Dateien. */
         const val MAX_CHECK_INS = 20_000

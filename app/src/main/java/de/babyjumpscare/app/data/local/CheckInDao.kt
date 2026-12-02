@@ -15,6 +15,9 @@ interface CheckInDao {
     @Query("SELECT * FROM daily_check_ins ORDER BY date ASC")
     suspend fun getAll(): List<CheckInEntity>
 
+    @Query("SELECT * FROM daily_check_ins WHERE date = :isoDate LIMIT 1")
+    suspend fun get(isoDate: String): CheckInEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(checkIn: CheckInEntity)
 

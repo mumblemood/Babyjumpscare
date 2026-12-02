@@ -27,6 +27,7 @@ internal fun CheckInEntity.toDomain(): DailyCheckIn =
         date = LocalDate.parse(date),
         signs = signs,
         note = note,
+        photoFileName = photoFileName,
     )
 
 internal fun DailyCheckIn.toEntity(updatedAt: Instant): CheckInEntity =
@@ -35,4 +36,5 @@ internal fun DailyCheckIn.toEntity(updatedAt: Instant): CheckInEntity =
         signs = signs,
         note = note,
         updatedAt = updatedAt.toEpochMilli(),
+        photoFileName = photoFileName,
     )

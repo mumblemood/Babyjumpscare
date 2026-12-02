@@ -148,7 +148,7 @@ fun OnboardingScreen(
                         value = name,
                         onValueChange = { name = it.take(80) },
                         label = { Text("Name des Babys (optional)") },
-                        placeholder = { Text("z. B. Mia") },
+                        placeholder = { Text("z. B. Merle") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
