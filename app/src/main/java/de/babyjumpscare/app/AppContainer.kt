@@ -19,7 +19,10 @@ import java.time.Clock
 class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
-    private val clock: Clock = Clock.systemDefaultZone()
+
+    /** Eine Uhr für Repository, Vorhersage und Oberfläche (lokale Zeitzone). */
+    val clock: Clock = Clock.systemDefaultZone()
+
     private val database: BabyLeapDatabase = BabyLeapDatabase.build(appContext)
 
     val repository: BabyLeapRepository = BabyLeapRepository(database, clock)

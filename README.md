@@ -44,11 +44,29 @@ Die App wird in vier prüfbaren Schritten aufgebaut:
 - [x] **Schritt 2:** `LeapPredictionEngine` mit Unit-Tests für Datums- und
   Vorhersageberechnung.
 - [x] **Schritt 3:** Lokale Speicherung mit Room und JSON-Export/-Import.
-- [ ] **Schritt 4:** Oberfläche mit Onboarding, Zeitstrahl, Kalender und
-  Tages-Check-in.
+- [x] **Schritt 4:** Oberfläche mit Onboarding, Zeitstrahl, Kalender,
+  Tages-Check-in und Einstellungen.
 
-Aktuell zeigt die App eine Statusseite. Die eigentlichen Ansichten folgen in
-Schritt 4.
+Die App ist damit funktional vollständig: Nach der einmaligen Einrichtung mit
+Geburtsdatum stehen Zeitstrahl, Kalender, täglicher Check-in sowie lokaler
+Export und Import direkt zur Verfügung.
+
+## Bedienung
+
+1. **Einrichtung:** Beim ersten Start Name (optional) und Geburtsdatum wählen.
+   Das Datum lässt sich später in „Mehr“ korrigieren.
+2. **Zeitstrahl:** Zeigt oben den heutigen Stand, den aktiven oder nächsten
+   Sprung und die Passung. Darunter folgen alle neun Sprünge chronologisch.
+   Antippen klappt Beschreibung und typische Anzeichen auf.
+3. **Kalender:** Monatsansicht mit farbigen Sprungphasen, Check-in-Punkten und
+   Markierung für heute. Ein Tipp auf einen vergangenen Tag oder heute öffnet
+   den Check-in für genau diesen Tag.
+4. **Tages-Check-in:** Bis zu fünf Beobachtungen anhaken und optional eine
+   Notiz ergänzen. Ein Tag ohne Anzeichen ist ausdrücklich erlaubt und zählt
+   als ruhiger Tag in die Berechnung. Vorhandene Einträge lassen sich ändern
+   oder löschen.
+5. **Mehr:** Profil bearbeiten, JSON-Sicherung exportieren oder importieren,
+   Datenschutzhinweise lesen und alle lokalen Daten löschen.
 
 ## Sprung-Katalog
 
@@ -179,14 +197,15 @@ Geprüft werden unter anderem:
 - Längenbegrenzungen für Name, Notiz und Anzahl der Check-ins.
 
 Der Dateizugriff läuft über das Android Storage Access Framework. Die App
-braucht dafür keine Speicherberechtigung. Die Auswahl des Speicherorts erfolgt
-in Schritt 4 über die Oberfläche; `BackupManager` und `UriBackupStorage` stehen
-dafür bereits bereit.
+braucht dafür keine Speicherberechtigung. Export und Import starten aus der
+Ansicht „Mehr“; den Speicherort und Dateinamen wählt der Nutzer im
+Systemdialog.
 
 ## Technik
 
 - Kotlin 2.0.20 und Jetpack Compose (BOM 2024.09.03), Material 3
-- Navigation Compose
+- Ein zentrales `AppViewModel` mit `StateFlow`; die Ansichten beobachten den
+  Zustand über `collectAsStateWithLifecycle`
 - `java.time` für kalendarische Datumsberechnung in der lokalen Zeitzone
   (keine Differenz-Arithmetik über Millisekunden, damit Sommer-/Winterzeit
   keine Tage verschiebt)
@@ -212,17 +231,23 @@ app/src/main/java/de/babyjumpscare/app/
 │   ├── model/                   Datenmodelle ohne Android-Abhängigkeiten
 │   └── prediction/              LeapPredictionEngine, Konfiguration, Ergebnisse
 └── ui/
-    ├── BabyjumpscareApp.kt      Navigationsgerüst
-    ├── navigation/              Routen
-    ├── home/                    aktuelle Statusseite
+    ├── BabyjumpscareApp.kt      Wurzel, Einrichtung und Tab-Gerüst
+    ├── AppViewModel.kt          zentraler Zustand und Aktionen
+    ├── Formatting.kt            deutsche Datums- und Statustexte
+    ├── onboarding/              Geburtsdatum und optionaler Name
+    ├── timeline/                vertikaler Zeitstrahl
+    ├── calendar/                Monatsraster und Kalenderlogik
+    ├── checkin/                 Tages-Check-in als Bottom Sheet
+    ├── settings/                Profil, Backup, Datenschutz
+    ├── components/              Datumsfeld, Statusmarke, Kopfzeilen
     └── theme/                   Farben und Material-Theme
 
 app/schemas/...                  exportiertes Room-Schema
 app/src/test/java/...            Unit-Tests (JVM, ohne Gerät)
 ```
 
-Neue Screens kommen als eigenes Paket unter `ui/` dazu und werden in
-`BabyjumpscareApp.kt` als Route eingetragen.
+Die Kalenderlogik (`CalendarMonth`) ist bewusst reines Kotlin ohne Compose und
+wird mit JVM-Tests geprüft.
 
 ## Bauen und installieren
 
@@ -240,7 +265,7 @@ Auf dem Handy ablegen:
 
 ```sh
 sh scripts/save-apk.sh
-# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.4.apk
+# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.5.apk
 ```
 
 ## GitHub Actions
@@ -259,8 +284,8 @@ Minor-Nummer hoch:
 | `versionName` | `versionCode` | APK-Datei |
 | --- | --- | --- |
 | 0.3.0 | 3 | `BabyLeapTracker_v0.3.apk` |
-| **0.4.0** | **4** | **`BabyLeapTracker_v0.4.apk`** |
-| 0.5.0 | 5 | `BabyLeapTracker_v0.5.apk` |
+| 0.4.0 | 4 | `BabyLeapTracker_v0.4.apk` |
+| **0.5.0** | **5** | **`BabyLeapTracker_v0.5.apk`** |
 | 1.0.0 | – | erster öffentlicher Release |
 
 - `versionName` steht in `app/build.gradle.kts` und bestimmt den Dateinamen
@@ -292,6 +317,12 @@ Ablehnung fremder oder beschädigter Dateien, Versionsprüfung, Datums- und
 Bereichsvalidierung, doppelte Tage, unbekannte Anzeichen, Längenbegrenzungen
 sowie die Übersetzung zwischen Room-Zeilen und Domänenmodellen. Das
 Room-Schema selbst wird beim Build durch KSP geprüft.
+
+Schritt 4 prüft die reine Kalenderlogik: Montag als Wochenstart, führende und
+abschließende Leerzellen, fünf- und sechszeilige Monate, Schaltjahr-Februar,
+deutsche Monatstitel und der Wechsel zum vorherigen bzw. nächsten Monat. Die
+Compose-Oberfläche selbst wird im CI-Build vollständig kompiliert und als APK
+verpackt.
 
 ## Lizenz
 

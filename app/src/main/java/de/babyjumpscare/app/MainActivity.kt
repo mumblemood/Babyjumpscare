@@ -17,9 +17,12 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+
+        val container = (application as BabyLeapApplication).container
+
         setContent {
             BabyjumpscareTheme {
-                BabyjumpscareApp()
+                BabyjumpscareApp(container = container)
             }
         }
     }
