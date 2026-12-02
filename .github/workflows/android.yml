@@ -1,0 +1,62 @@
+name: Android Debug APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Java einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle-Cache vorbereiten
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit-Tests ausführen
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Debug-APK bauen
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Testbericht bei Fehlern hochladen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+
+      - name: APK als Artifact hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Baby-Leap-Tracker-debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: APK direkt im Release bereitstellen
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Baby Leap Tracker - neueste Testversion
+          prerelease: true
+          overwrite_files: true
+          body: Automatisch aus dem Hauptzweig gebaut. APK herunterladen und auf dem Handy installieren.
+          files: app/build/outputs/apk/debug/app-debug.apk

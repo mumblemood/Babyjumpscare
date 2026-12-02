@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.babyjumpscare.app.data.catalog.LeapCatalog
 import de.babyjumpscare.app.ui.theme.BabyjumpscareTheme
 import de.babyjumpscare.app.ui.theme.Mint
 import de.babyjumpscare.app.ui.theme.Night
@@ -46,15 +47,15 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 .padding(horizontal = 24.dp, vertical = 32.dp),
         ) {
             Text(
-                text = "BABY",
-                style = MaterialTheme.typography.displayMedium.copy(
+                text = "BABY LEAP",
+                style = MaterialTheme.typography.displaySmall.copy(
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 4.sp,
+                    letterSpacing = 3.sp,
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "JUMPSCARE",
+                text = "TRACKER",
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = 1.sp,
@@ -65,8 +66,8 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(20.dp))
 
             Text(
-                text = "Das Grundgerüst steht. Der eigentliche Schreckmoment kommt, " +
-                    "sobald die App-Details festgelegt sind.",
+                text = "Schritt 1 von 4: Das Grundgerüst steht, der Sprung-Katalog ist " +
+                    "hinterlegt. Als Nächstes folgt die Vorhersage-Logik.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -87,14 +88,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(16.dp))
-                    StatusRow("Android + Kotlin", "bereit")
-                    StatusRow("Compose-Oberfläche", "bereit")
-                    StatusRow("GitHub-Verknüpfung", "bereit")
+                    StatusRow("Sprung-Katalog", "${LeapCatalog.leaps.size} Sprünge")
+                    StatusRow("Datenhaltung", "100 % lokal")
+                    StatusRow("Netzwerkzugriff", "nicht erlaubt")
                     Spacer(Modifier.height(16.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Nächster Schritt: App-Idee festlegen",
+                        text = "Nächster Schritt: LeapPredictionEngine mit Unit-Tests",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -104,7 +105,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(24.dp))
 
             Text(
-                text = "v0.1.0 · noch ohne Schreckmoment",
+                text = "v0.2.0 · Schritt 1 von 4",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

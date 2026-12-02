@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Babyjumpscare"
+rootProject.name = "BabyLeapTracker"
 include(":app")
