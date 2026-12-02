@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Kopf -->
+    <path
+        android:fillColor="#F4EEFF"
+        android:pathData="M54,24C69.46,24 82,36.54 82,52C82,67.46 69.46,80 54,80C38.54,80 26,67.46 26,52C26,36.54 38.54,24 54,24Z" />
+    <!-- Haarlocke -->
+    <path
+        android:fillColor="#C9A7FF"
+        android:pathData="M54,24C48,24 43,26 39,30C44,28 49,28 54,30C59,28 64,28 69,30C65,26 60,24 54,24Z" />
+    <!-- Augen -->
+    <path
+        android:fillColor="#171024"
+        android:pathData="M44,47m-5,0a5,5 0,1 0,10 0a5,5 0,1 0,-10 0" />
+    <path
+        android:fillColor="#171024"
+        android:pathData="M64,47m-5,0a5,5 0,1 0,10 0a5,5 0,1 0,-10 0" />
+    <!-- Mund -->
+    <path
+        android:fillColor="#FF6E9C"
+        android:pathData="M54,63m-8,0a8,6 0,1 0,16 0a8,6 0,1 0,-16 0" />
+    <!-- Wangen -->
+    <path
+        android:fillColor="#FF6E9C"
+        android:pathData="M36,58m-3,0a3,2 0,1 0,6 0a3,2 0,1 0,-6 0" />
+    <path
+        android:fillColor="#FF6E9C"
+        android:pathData="M72,58m-3,0a3,2 0,1 0,6 0a3,2 0,1 0,-6 0" />
+</vector>

@@ -1,0 +1,56 @@
+name: Babyjumpscare bauen
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Java einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle-Cache vorbereiten
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: APK bauen
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Versionsgerechten Dateinamen vergeben
+        id: apk_name
+        run: |
+          NAME=$(sh scripts/save-apk.sh app/build/outputs/apk/debug/app-debug.apk .)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "APK heißt jetzt $NAME"
+
+      - name: Alte APK-Dateien entfernen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest --json assets --jq '.assets[].name' 2>/dev/null \
+            | grep '\.apk$' \
+            | while IFS= read -r asset; do
+                gh release delete-asset latest "$asset" --yes || true
+              done
+          true
+
+      - name: APK als Download bereitstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Babyjumpscare - neueste Testversion
+          prerelease: true
+          overwrite_files: true
+          body: Automatisch aus dem Hauptzweig gebaut. APK herunterladen und auf dem Handy installieren.
+          files: ${{ steps.apk_name.outputs.name }}
