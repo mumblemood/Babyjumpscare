@@ -166,7 +166,7 @@ Auf dem Handy ablegen:
 
 ```sh
 sh scripts/save-apk.sh
-# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.3_b3.apk
+# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.3.apk
 ```
 
 ## GitHub Actions
@@ -176,6 +176,27 @@ zusätzlich manuell gestartet werden. Er führt die Unit-Tests aus, baut eine
 Debug-APK und stellt sie als Artifact bereit. Auf dem `main`-Zweig wird
 zusätzlich das Release `latest` aktualisiert, damit die APK direkt auf dem Handy
 heruntergeladen werden kann.
+
+## Versionierung
+
+Bis zum ersten öffentlichen Release zählt jede funktionierende Testversion die
+Minor-Nummer hoch:
+
+| `versionName` | `versionCode` | APK-Datei |
+| --- | --- | --- |
+| 0.3.0 | 3 | `BabyLeapTracker_v0.3.apk` |
+| 0.4.0 | 4 | `BabyLeapTracker_v0.4.apk` |
+| 0.5.0 | 5 | `BabyLeapTracker_v0.5.apk` |
+
+- `versionName` steht in `app/build.gradle.kts` und bestimmt den Dateinamen
+  `BabyLeapTracker_v<Major>.<Minor>.apk`.
+- `versionCode` muss bei jeder neuen APK hochgezählt werden, damit Android das
+  Update über die bestehende Installation legt.
+- Bei jeder Übergabe wird die Minor-Nummer erhöht; der Patch-Stand bleibt
+  intern.
+- Der erste öffentliche Release bekommt `1.0.0`.
+- Der Workflow entfernt die vorherige APK aus `latest` und stellt immer nur die
+  aktuelle 0.x-Datei bereit.
 
 ## Tests
 
