@@ -36,7 +36,7 @@ Die App wird in vier prüfbaren Schritten aufgebaut:
 
 - [x] **Schritt 1:** Projektgrundgerüst, Gradle-Setup, GitHub-Actions-Build und
   Datenmodell inklusive vollständigem Sprung-Katalog.
-- [ ] **Schritt 2:** `LeapPredictionEngine` mit Unit-Tests für Datums- und
+- [x] **Schritt 2:** `LeapPredictionEngine` mit Unit-Tests für Datums- und
   Vorhersageberechnung.
 - [ ] **Schritt 3:** Lokale Speicherung mit Room und JSON-Export/-Import.
 - [ ] **Schritt 4:** Oberfläche mit Onboarding, Zeitstrahl, Kalender und
@@ -75,6 +75,49 @@ Jeder Sprung enthält:
 - `summary` – kurze Beschreibung
 - `typicalSigns` – typische Auffälligkeiten als Liste
 
+## Vorhersage-Logik
+
+Die `LeapPredictionEngine` liegt unter
+`app/src/main/java/de/babyjumpscare/app/domain/prediction/` und ist reine
+Kotlin-Logik ohne Android-Abhängigkeit. Sie bekommt Geburtsdatum, die
+Check-ins und einen Stichtag und liefert für jeden Sprung Standard- und
+angepasstes Zeitfenster, Status, Passung und den Grund einer Verschiebung.
+
+**Tagesintensität:** Jedes der fünf Anzeichen zählt 20 %. Zwei angehakte
+Anzeichen ergeben also 40 %.
+
+**Hohe Tage und Serien:** Ein Tag gilt ab 40 % als hoch. Eine relevante Serie
+besteht aus mindestens drei hohen Kalendertagen in Folge. Ein fehlender
+Check-in unterbricht die Serie.
+
+**Früher Beginn:** Liegt eine solche Serie im Fenster von zehn Tagen vor dem
+Standard-Start und endet höchstens drei Tage davor, wird der Start um den
+Abstand nach vorne verschoben. Die Verschiebung ist auf zehn Tage begrenzt.
+Der Peak wandert mit.
+
+**Verzögerter Beginn:** Gibt es keine frühe Serie, wird die erste hohe Serie
+nach dem Standard-Start gesucht. Sie verschiebt das Fenster nur nach hinten,
+wenn dazwischen mindestens zwei beobachtete ruhige Tage liegen. Fehlende
+Einträge gelten nicht als ruhig.
+
+**Passung / Wahrscheinlichkeit:** Die Prozentzahl kombiniert drei nachvollziehbare
+Faktoren:
+
+1. **Timing:** 100 % innerhalb des angepassten Fensters, linear fallend bis 0 %
+   außerhalb von 28 Tagen.
+2. **Intensität:** durchschnittliche Tagesintensität der letzten zehn
+   Kalendertage (nur tatsächlich beobachtete Tage).
+3. **Datenabdeckung:** nach drei beobachteten Tagen vollständig, davor
+   entsprechend weniger.
+
+Ohne Beobachtungen ist die Passung 0 %. Das ist keine medizinische
+Wahrscheinlichkeit, sondern eine Orientierung. Alle Schwellen stehen
+transparent in `PredictionConfig`.
+
+Die Standard- und die angepassten Daten werden immer gemeinsam ausgegeben.
+Der Status (`Vergangen`, `Aktiv`, `Bevorstehend`) bezieht sich auf das
+angepasste Fenster.
+
 ## Technik
 
 - Kotlin 2.0.20 und Jetpack Compose (BOM 2024.09.03), Material 3
@@ -93,7 +136,8 @@ app/src/main/java/de/babyjumpscare/app/
 ├── data/
 │   └── catalog/LeapCatalog.kt   fester Sprung-Katalog
 ├── domain/
-│   └── model/                   Datenmodelle ohne Android-Abhängigkeiten
+│   ├── model/                   Datenmodelle ohne Android-Abhängigkeiten
+│   └── prediction/              LeapPredictionEngine, Konfiguration, Ergebnisse
 └── ui/
     ├── BabyjumpscareApp.kt      Navigationsgerüst
     ├── navigation/              Routen
@@ -122,7 +166,7 @@ Auf dem Handy ablegen:
 
 ```sh
 sh scripts/save-apk.sh
-# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.2_b2.apk
+# -> /sdcard/BabyLeapTracker/BabyLeapTracker_v0.3_b3.apk
 ```
 
 ## GitHub Actions
@@ -141,6 +185,11 @@ heruntergeladen werden kann.
 
 Schritt 1 prüft den Katalog: neun Sprünge, eindeutige IDs, gültige und
 chronologische Zeitfenster sowie vollständige typische Anzeichen.
+
+Schritt 2 prüft die Engine: korrekte Lebenswochen in Kalenderdaten, stabile
+Berechnung über die Sommer-/Winterzeit-Umstellung, lokale Zeitzone, frühe und
+späte Verschiebungen, Verschiebungsgrenze, zusammengeführte Doppeleinträge,
+Datenabdeckung und Passungsberechnung.
 
 ## Lizenz
 

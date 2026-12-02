@@ -66,8 +66,9 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(20.dp))
 
             Text(
-                text = "Schritt 1 von 4: Das Grundgerüst steht, der Sprung-Katalog ist " +
-                    "hinterlegt. Als Nächstes folgt die Vorhersage-Logik.",
+                text = "Schritt 2 von 4: Die Vorhersage-Engine berechnet aus täglichen " +
+                    "Beobachtungen ein dynamisches Sprungfenster. Als Nächstes folgt die " +
+                    "lokale Speicherung.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -89,13 +90,13 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(16.dp))
                     StatusRow("Sprung-Katalog", "${LeapCatalog.leaps.size} Sprünge")
-                    StatusRow("Datenhaltung", "100 % lokal")
+                    StatusRow("Vorhersage-Engine", "aktiv")
                     StatusRow("Netzwerkzugriff", "nicht erlaubt")
                     Spacer(Modifier.height(16.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Nächster Schritt: LeapPredictionEngine mit Unit-Tests",
+                        text = "Nächster Schritt: Room-Datenbank und JSON-Backup",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -105,7 +106,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(24.dp))
 
             Text(
-                text = "v0.2.0 · Schritt 1 von 4",
+                text = "v0.3.0 · Schritt 2 von 4",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
