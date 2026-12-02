@@ -193,7 +193,9 @@ class LeapPredictionEngineTest {
             checkIn(LocalDate.of(2026, 2, day))
         }
 
-        val prediction = engine.predict(
+        val prediction = LeapPredictionEngine(
+            config = PredictionConfig(maxShiftDays = 5),
+        ).predict(
             leap = leap2,
             birthDate = birthDate,
             checkIns = checkIns,
@@ -249,9 +251,9 @@ class LeapPredictionEngineTest {
     fun `full recent observations in active window produce full fit`() {
         val today = LocalDate.of(2026, 5, 1)
         val checkIns = listOf(
-            checkIn(today.minusDays(2)),
-            checkIn(today.minusDays(1)),
-            checkIn(today),
+            fullCheckIn(today.minusDays(2)),
+            fullCheckIn(today.minusDays(1)),
+            fullCheckIn(today),
         )
 
         val active = engine.predict(leap4, birthDate, checkIns, today)
@@ -269,11 +271,15 @@ class LeapPredictionEngineTest {
     fun `fit grows with observation coverage`() {
         val today = LocalDate.of(2026, 5, 1)
 
-        val oneDay = engine.predict(leap4, birthDate, listOf(checkIn(today)), today)
+        val oneDay = engine.predict(leap4, birthDate, listOf(fullCheckIn(today)), today)
         val threeDays = engine.predict(
             leap4,
             birthDate,
-            listOf(checkIn(today.minusDays(2)), checkIn(today.minusDays(1)), checkIn(today)),
+            listOf(
+                fullCheckIn(today.minusDays(2)),
+                fullCheckIn(today.minusDays(1)),
+                fullCheckIn(today),
+            ),
             today,
         )
 
@@ -286,8 +292,8 @@ class LeapPredictionEngineTest {
     fun `observations older than the lookback window do not affect intensity`() {
         val today = LocalDate.of(2026, 5, 1)
         val checkIns = listOf(
-            checkIn(today.minusDays(10)),
-            checkIn(today.minusDays(1)),
+            fullCheckIn(today.minusDays(10)),
+            fullCheckIn(today.minusDays(1)),
         )
 
         val prediction = engine.predict(leap4, birthDate, checkIns, today)
@@ -303,4 +309,7 @@ class LeapPredictionEngineTest {
             ObservationSign.SLEEP,
         ),
     ): DailyCheckIn = DailyCheckIn(date = date, signs = signs)
+
+    private fun fullCheckIn(date: LocalDate): DailyCheckIn =
+        DailyCheckIn(date = date, signs = ObservationSign.entries.toSet())
 }
