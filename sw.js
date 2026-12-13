@@ -3,7 +3,7 @@
  * eigenen Dateien und stellt keine Netzwerkanfragen an fremde Server.
  * Bei Änderungen an den Dateien VERSION erhöhen.
  */
-const VERSION = 'v2.0.0';
+const VERSION = 'v2.0.1';
 const FILES = [
   './',
   'index.html',

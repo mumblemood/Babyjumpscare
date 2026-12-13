@@ -121,19 +121,21 @@ function viewOnboarding() {
     <p>Sie misst nichts, vergibt keine Punkte und vergleicht dein Kind mit niemandem. Jedes Kind hat sein eigenes Tempo.</p>
     <form id="onboarding" class="stack">
       <label>Name <span class="hint">optional</span>
-        <input name="babyName" maxlength="60" autocomplete="off">
-      </label>
-      <label>Geburtstag
-        <input name="birthDate" type="date" required max="${today()}">
+        <input name="babyName" maxlength="60" autocomplete="off" placeholder="z. B. Merle">
       </label>
       <label>Errechneter Geburtstermin <span class="hint">optional, empfohlen</span>
         <input name="dueDate" type="date">
       </label>
       <p class="hint">Das Modell rechnet ab dem errechneten Termin. Kam dein Kind früher oder später, verschieben sich die Phasen entsprechend.</p>
+      <label>Geburtstag
+        <input name="birthDate" type="date" required max="${today()}">
+      </label>
       <button class="primary" type="submit">Weiter</button>
     </form>
   </section>`;
-  main.querySelector('#onboarding').addEventListener('submit', async (ev) => {
+  const form = main.querySelector('#onboarding');
+  alignBirthPickerToDueDate(form);
+  form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const profile = readProfileForm(ev.target);
     if (!profile) return;
@@ -142,6 +144,23 @@ function viewOnboarding() {
     location.hash = '#heute';
     render();
   });
+}
+
+/**
+ * Ein Datumsfeld kann seinen Kalender nur auf einem Datum öffnen, das schon
+ * drinsteht. Damit der Geburtstag nicht vorbelegt ist, der Kalender aber beim
+ * errechneten Termin aufschlägt, wird der Termin erst beim Antippen bzw.
+ * Fokussieren eingesetzt. Ein Termin in der Zukunft wird auf heute begrenzt,
+ * weil der Geburtstag nicht nach heute liegen darf.
+ */
+function alignBirthPickerToDueDate(form) {
+  const prefill = () => {
+    if (!form.birthDate.value && form.dueDate.value) {
+      form.birthDate.value = form.dueDate.value > today() ? today() : form.dueDate.value;
+    }
+  };
+  form.birthDate.addEventListener('pointerdown', prefill);
+  form.birthDate.addEventListener('focus', prefill);
 }
 
 function readProfileForm(form) {
@@ -409,9 +428,9 @@ function viewMore() {
 
     <h2>Profil</h2>
     <form id="profile" class="stack">
-      <label>Name <span class="hint">optional</span><input name="babyName" maxlength="60" value="${esc(p.babyName ?? '')}"></label>
-      <label>Geburtstag<input name="birthDate" type="date" required max="${today()}" value="${p.birthDate}"></label>
+      <label>Name <span class="hint">optional</span><input name="babyName" maxlength="60" placeholder="z. B. Merle" value="${esc(p.babyName ?? '')}"></label>
       <label>Errechneter Geburtstermin <span class="hint">optional</span><input name="dueDate" type="date" value="${p.dueDate ?? ''}"></label>
+      <label>Geburtstag<input name="birthDate" type="date" required max="${today()}" value="${p.birthDate}"></label>
       <button type="submit">Profil speichern</button>
     </form>
 
