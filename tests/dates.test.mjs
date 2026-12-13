@@ -79,3 +79,16 @@ test('phaseState', () => {
   assert.equal(phaseState(w, w.broad.end), 'around');
   assert.equal(phaseState(w, addDays(w.broad.end, 1)), 'past');
 });
+
+test('Jede Phase hat ausführliche Texte, Tipps und Spielideen', async () => {
+  const { LEAP_DETAILS } = await import('../src/leap-details.js');
+  assert.deepEqual(Object.keys(LEAP_DETAILS).sort(), LEAPS.map((l) => l.id).sort());
+  for (const [id, d] of Object.entries(LEAP_DETAILS)) {
+    for (const key of ['description', 'experiences', 'support', 'play']) {
+      assert.ok(Array.isArray(d[key]) && d[key].length >= 2, `${id}.${key}`);
+    }
+    // Keine Prozent- oder Vergleichssprache
+    const text = JSON.stringify(d);
+    assert.ok(!/%|Prozent|sollte jetzt|im Vergleich/.test(text), id);
+  }
+});

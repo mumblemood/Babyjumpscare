@@ -1,6 +1,7 @@
 import { LEAPS, TIMELINE_WEEKS } from './src/leaps.js';
 import { ageInfo, orientation, phaseState, todayIso, daysBetween, isIsoDate } from './src/dates.js';
 import { TAGS, tagLabel } from './src/tags.js';
+import { LEAP_DETAILS } from './src/leap-details.js';
 import { buildBackup, parseBackupFile, BackupError } from './src/backup.js';
 import * as db from './src/storage.js';
 
@@ -110,6 +111,41 @@ function timelineSvg(o, todayIsoDate) {
   </svg>`;
 }
 
+/* ---------- Ausführliche Infos („mehr…“) ---------- */
+
+/**
+ * Aufklappbarer Block mit Beschreibung, Beispielen, Tipps und Spielideen.
+ * Standardmäßig zu, damit die Übersicht kurz bleibt.
+ */
+function moreBlock(leap) {
+  const d = LEAP_DETAILS[leap.id];
+  if (!d) return '';
+  const id = `more-${leap.id}-${(moreBlock.n = (moreBlock.n ?? 0) + 1)}`;
+  const list = (items) => `<ul class="soft-list">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `
+    <button type="button" class="more-toggle" aria-expanded="false" aria-controls="${id}">mehr…</button>
+    <div class="more" id="${id}" hidden>
+      ${d.description.map((p) => `<p>${esc(p)}</p>`).join('')}
+      <h3>So erleben es manche Eltern</h3>
+      <ul class="examples">${d.experiences.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>Was helfen kann</h3>
+      ${list(d.support)}
+      <h3>Ideen zum Spielen</h3>
+      ${list(d.play)}
+      <p class="muted">Alles nur Angebote. Wenn dein Kind keine Lust hat, ist das auch eine Antwort. Spielsachen ohne Kleinteile wählen und kleine Kinder beim Spielen nicht allein lassen.</p>
+    </div>`;
+}
+
+main.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('.more-toggle');
+  if (!btn) return;
+  const panel = document.getElementById(btn.getAttribute('aria-controls'));
+  const open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'weniger' : 'mehr…';
+  panel.hidden = !open;
+});
+
 /* ---------- Ansichten ---------- */
 
 function viewOnboarding() {
@@ -121,19 +157,21 @@ function viewOnboarding() {
     <p>Sie misst nichts, vergibt keine Punkte und vergleicht dein Kind mit niemandem. Jedes Kind hat sein eigenes Tempo.</p>
     <form id="onboarding" class="stack">
       <label>Name <span class="hint">optional</span>
-        <input name="babyName" maxlength="60" autocomplete="off">
-      </label>
-      <label>Geburtstag
-        <input name="birthDate" type="date" required max="${today()}">
+        <input name="babyName" maxlength="60" autocomplete="off" placeholder="z. B. Merle">
       </label>
       <label>Errechneter Geburtstermin <span class="hint">optional, empfohlen</span>
         <input name="dueDate" type="date">
       </label>
       <p class="hint">Das Modell rechnet ab dem errechneten Termin. Kam dein Kind früher oder später, verschieben sich die Phasen entsprechend.</p>
+      <label>Geburtstag
+        <input name="birthDate" type="date" required max="${today()}">
+      </label>
       <button class="primary" type="submit">Weiter</button>
     </form>
   </section>`;
-  main.querySelector('#onboarding').addEventListener('submit', async (ev) => {
+  const form = main.querySelector('#onboarding');
+  alignBirthPickerToDueDate(form);
+  form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const profile = readProfileForm(ev.target);
     if (!profile) return;
@@ -142,6 +180,23 @@ function viewOnboarding() {
     location.hash = '#heute';
     render();
   });
+}
+
+/**
+ * Ein Datumsfeld kann seinen Kalender nur auf einem Datum öffnen, das schon
+ * drinsteht. Damit der Geburtstag nicht vorbelegt ist, der Kalender aber beim
+ * errechneten Termin aufschlägt, wird der Termin erst beim Antippen bzw.
+ * Fokussieren eingesetzt. Ein Termin in der Zukunft wird auf heute begrenzt,
+ * weil der Geburtstag nicht nach heute liegen darf.
+ */
+function alignBirthPickerToDueDate(form) {
+  const prefill = () => {
+    if (!form.birthDate.value && form.dueDate.value) {
+      form.birthDate.value = form.dueDate.value > today() ? today() : form.dueDate.value;
+    }
+  };
+  form.birthDate.addEventListener('pointerdown', prefill);
+  form.birthDate.addEventListener('focus', prefill);
 }
 
 function readProfileForm(form) {
@@ -192,6 +247,7 @@ function viewToday() {
         <h3>Manche Eltern bemerken</h3>
         <ul class="soft-list">${leap.noticed.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
         <p class="reassure">Wenn ihr davon nichts merkt, ist das genauso in Ordnung. Viele Babys gehen durch diese Zeit, ohne dass es auffällt.</p>
+        ${moreBlock(leap)}
         ${others
           .map(
             (x) =>
@@ -262,6 +318,7 @@ function viewPhases() {
               <p>${esc(leap.summary)}</p>
               <p class="muted">Manche Eltern bemerken: ${leap.noticed.map(esc).join(', ')}.</p>
               <p class="muted">Laut Modell um Woche ${leap.startWeek}–${leap.endWeek}${state.profile.dueDate ? ' ab Termin' : ''}.</p>
+              ${moreBlock(leap)}
             </div>
           </details>
         </li>`;
@@ -409,9 +466,9 @@ function viewMore() {
 
     <h2>Profil</h2>
     <form id="profile" class="stack">
-      <label>Name <span class="hint">optional</span><input name="babyName" maxlength="60" value="${esc(p.babyName ?? '')}"></label>
-      <label>Geburtstag<input name="birthDate" type="date" required max="${today()}" value="${p.birthDate}"></label>
+      <label>Name <span class="hint">optional</span><input name="babyName" maxlength="60" placeholder="z. B. Merle" value="${esc(p.babyName ?? '')}"></label>
       <label>Errechneter Geburtstermin <span class="hint">optional</span><input name="dueDate" type="date" value="${p.dueDate ?? ''}"></label>
+      <label>Geburtstag<input name="birthDate" type="date" required max="${today()}" value="${p.birthDate}"></label>
       <button type="submit">Profil speichern</button>
     </form>
 
