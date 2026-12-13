@@ -76,8 +76,11 @@ tests/                Unit-Tests
 docs/QUELLEN.md       Quellen und Einordnung
 ```
 
-Bei Änderungen an ausgelieferten Dateien `VERSION` in `sw.js` erhöhen, damit
-installierte Apps die neue Fassung laden.
+**Updates:** Der Service Worker arbeitet nach „Netz zuerst“: Online lädt die
+App immer die aktuelle Fassung vom Server, offline die zuletzt gespeicherte.
+Neue Funktionen kommen damit beim nächsten Öffnen automatisch an. `VERSION` in
+`sw.js` bei Änderungen trotzdem erhöhen; das räumt den alten Offline-Cache
+auf und lädt geöffnete Seiten einmal neu.
 
 ## Veröffentlichung
 
