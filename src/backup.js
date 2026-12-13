@@ -2,16 +2,19 @@
  * Sicherung als JSON-Datei.
  *
  * Format 3 (Webapp) enthält Profil, Einstellungen und Tagebucheinträge; Fotos
- * stehen optional als Data-URL direkt im Eintrag. Beim Import werden auch die
+ * stehen optional als Data-URL direkt im Eintrag. Format 4 ergänzt
+ * Geschlecht (nur für die Wachstumskurve), Messwerte und Notfallkontakte. Beim Import werden auch die
  * Formate 1 und 2 der früheren Android-App gelesen (JSON oder ZIP mit Fotos).
  * Die Datei wird immer vollständig geprüft, bevor irgendetwas ersetzt wird.
  */
 import { isIsoDate, daysBetween } from './dates.js';
 import { isKnownTag } from './tags.js';
+import { validateMeasurement } from './growth.js';
+import { POISON_CENTERS } from './health.js';
 import { isZip, readZip } from './zip.js';
 
 export const BACKUP_FORMAT = 'baby-leap-tracker-backup';
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 const MAX_NAME = 60;
 const MAX_NOTE = 2000;
@@ -20,7 +23,7 @@ const MAX_PHOTO_CHARS = 4_000_000;
 
 export class BackupError extends Error {}
 
-export function buildBackup({ profile, settings, entries }, { includePhotos = true, now = new Date() } = {}) {
+export function buildBackup({ profile, settings, entries, measurements = [] }, { includePhotos = true, now = new Date() } = {}) {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -29,8 +32,17 @@ export function buildBackup({ profile, settings, entries }, { includePhotos = tr
       babyName: profile.babyName || null,
       birthDate: profile.birthDate,
       dueDate: profile.dueDate || null,
+      sex: profile.sex || null,
     },
-    settings: { diaryEnabled: !!settings?.diaryEnabled },
+    settings: {
+      diaryEnabled: !!settings?.diaryEnabled,
+      doctorName: settings?.doctorName || '',
+      doctorPhone: settings?.doctorPhone || '',
+      poisonCenterId: settings?.poisonCenterId || '',
+    },
+    measurements: [...measurements]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((m) => ({ date: m.date, weightKg: m.weightKg ?? null, lengthCm: m.lengthCm ?? null, headCm: m.headCm ?? null })),
     entries: [...entries]
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((e) => ({
@@ -94,7 +106,8 @@ export function parseBackupText(text, today, zipPhotos = null) {
   if (p.dueDate && Math.abs(daysBetween(p.birthDate, p.dueDate)) > 120) {
     throw new BackupError('Errechneter Termin und Geburtstag liegen unplausibel weit auseinander.');
   }
-  const profile = { babyName: p.babyName || null, birthDate: p.birthDate, dueDate: p.dueDate || null };
+  if (p.sex != null && p.sex !== 'female' && p.sex !== 'male') throw new BackupError('Das Geschlecht ist ungültig.');
+  const profile = { babyName: p.babyName || null, birthDate: p.birthDate, dueDate: p.dueDate || null, sex: p.sex || null };
 
   const raw = doc.version >= 3 ? doc.entries ?? [] : doc.checkIns ?? [];
   if (!Array.isArray(raw)) throw new BackupError('Die Einträge sind beschädigt.');
@@ -137,11 +150,31 @@ export function parseBackupText(text, today, zipPhotos = null) {
     return { date: e.date, tags: [...new Set(tags)], note, photo };
   });
 
+  const rawM = doc.version >= 4 ? doc.measurements ?? [] : [];
+  if (!Array.isArray(rawM) || rawM.length > MAX_ENTRIES) throw new BackupError('Die Messwerte sind beschädigt.');
+  const seenM = new Set();
+  const measurements = rawM.map((m) => {
+    if (!m || !isIsoDate(m.date) || seenM.has(m.date)) throw new BackupError('Ein Messwert hat ein ungültiges oder doppeltes Datum.');
+    seenM.add(m.date);
+    if (daysBetween(profile.birthDate, m.date) < 0 || daysBetween(m.date, today) < 0) {
+      throw new BackupError(`Der Messwert vom ${m.date} liegt außerhalb von Geburt bis heute.`);
+    }
+    const clean = { date: m.date, weightKg: m.weightKg ?? null, lengthCm: m.lengthCm ?? null, headCm: m.headCm ?? null };
+    const err = validateMeasurement(clean);
+    if (err) throw new BackupError(`Messwert vom ${m.date}: ${err}`);
+    return clean;
+  });
+
+  const s = doc.settings ?? {};
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
   const settings = {
     // Wer Einträge mitbringt, nutzt das Tagebuch offensichtlich.
-    diaryEnabled: doc.settings?.diaryEnabled ?? entries.length > 0,
+    diaryEnabled: s.diaryEnabled ?? entries.length > 0,
+    doctorName: str(s.doctorName, 80),
+    doctorPhone: str(s.doctorPhone, 40).replace(/[^\d+ ()/-]/g, ''),
+    poisonCenterId: POISON_CENTERS.some((c) => c.id === s.poisonCenterId) ? s.poisonCenterId : '',
   };
-  return { profile, settings, entries, missingPhotos, sourceVersion: doc.version };
+  return { profile, settings, entries, measurements, missingPhotos, sourceVersion: doc.version };
 }
 
 function toBase64(bytes) {

@@ -73,6 +73,11 @@ a { color: var(--accent); }
 .hint { font-size: .9rem; font-weight: 400; }
 .sub { margin-top: -.25rem; }
 
+.hello { display: flex; align-items: center; gap: .9rem; }
+.hello h1 { margin: 0; }
+.logo { flex: none; width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 4px 14px rgb(20 30 50 / .18); }
+.logo-l { width: 72px; height: 72px; border-radius: 18px; margin-bottom: 1rem; }
+
 /* ---------- Zeitstrahl ---------- */
 
 .timeline-wrap { margin: 1.5rem -.5rem 1.75rem; }
@@ -122,6 +127,74 @@ a { color: var(--accent); }
   margin: .5rem 0;
   font-style: italic;
 }
+
+/* ---------- Gesundheit ---------- */
+
+.disclaimer { font-size: .92rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: .75rem; }
+.jump { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .5rem; }
+.jump button { min-height: 38px; padding: .3rem .9rem; font-size: .95rem; }
+.health-section { padding-top: .5rem; scroll-margin-top: 1rem; }
+.health-section > h2 { margin-top: 2.25rem; }
+.health-section h4 { font-size: .98rem; margin: 1rem 0 .2rem; }
+
+.calls { display: grid; gap: .6rem; margin: .5rem 0 1rem; }
+.call {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .1rem 1rem;
+  padding: .8rem 1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.call:first-child { border-color: var(--danger); }
+.call .l { font-weight: 650; }
+.call .p { font-weight: 700; font-size: 1.15rem; color: var(--accent); grid-row: span 2; align-self: center; }
+.call:first-child .p { color: var(--danger); }
+.call .n { color: var(--muted); font-size: .88rem; }
+
+select {
+  font: inherit; color: inherit;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: .6rem .75rem;
+  width: 100%;
+}
+
+.ask-sex { background: var(--surface); border-radius: var(--radius-l); padding: 1rem 1.25rem .5rem; margin: 1rem 0; }
+.chart { margin: 1.25rem 0 0; }
+.chart figcaption { font-weight: 650; margin-bottom: .25rem; }
+.growth { width: 100%; height: auto; display: block; }
+.growth .band { fill: color-mix(in srgb, var(--accent) 16%, transparent); }
+.growth .tick line { stroke: var(--line); stroke-width: 1; }
+.growth .tick text, .growth .xt { fill: var(--muted); font: 17px var(--font); }
+.growth .line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.growth circle { fill: var(--ink); stroke: var(--bg); stroke-width: 2.5; }
+
+.measures { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .4rem; }
+.measure { width: 100%; flex-direction: column; align-items: flex-start; gap: .1rem; font-weight: 400; border-radius: var(--radius-s); text-align: left; }
+.measure .d { font-weight: 650; white-space: nowrap; }
+
+.next-u { background: var(--surface); border-radius: var(--radius-l); padding: .8rem 1rem; border-left: 6px solid var(--now); }
+.u-list { list-style: none; padding: 0; margin: 1rem 0; border-top: 1px solid var(--line); }
+.u-list li { display: grid; grid-template-columns: 3rem 1fr auto; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.u-list .id { font-weight: 700; }
+.u-list .state { font-size: .85rem; color: var(--muted); }
+.u-list .now .state { color: var(--ink); font-weight: 650; }
+.u-list .past { color: var(--muted); }
+.vacc { list-style: none; padding: 0; margin: .5rem 0 1rem; }
+.vacc > li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.vacc > li.past { color: var(--muted); }
+.vacc .when { font-weight: 650; display: block; margin-bottom: .2rem; }
+.vacc .soft-list { margin-bottom: .2rem; }
+
+.illnesses { display: grid; gap: .8rem; }
+.illness { background: var(--surface); border-radius: var(--radius-l); padding: 1rem 1.25rem .25rem; }
+.illness h3 { margin-top: 0; }
+.urgent { color: var(--danger); }
 
 /* ---------- Phasenliste ---------- */
 
@@ -257,7 +330,8 @@ dialog h2 { margin-top: 0; }
 .tabs a {
   flex: 1; max-width: 10rem;
   text-align: center;
-  padding: 1rem .25rem;
+  padding: 1rem .1rem;
+  font-size: .86rem;
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;

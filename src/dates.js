@@ -32,6 +32,19 @@ export function addDays(iso, n) {
   return fromDays(toDays(iso) + n);
 }
 
+/**
+ * Kalendermonate addieren. Gibt es den Tag im Zielmonat nicht (31. → Februar),
+ * wird auf den letzten Tag des Monats begrenzt.
+ */
+export function addMonths(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const total = y * 12 + (m - 1) + n;
+  const ty = Math.floor(total / 12);
+  const tm = total % 12;
+  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+  return `${String(ty).padStart(4, '0')}-${String(tm + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+
 /** Tage von [a] bis [b] (positiv, wenn b später liegt). */
 export function daysBetween(a, b) {
   return toDays(b) - toDays(a);

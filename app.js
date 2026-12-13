@@ -4,13 +4,14 @@ import { TAGS, tagLabel } from './src/tags.js';
 import { LEAP_DETAILS } from './src/leap-details.js';
 import { buildBackup, parseBackupFile, BackupError } from './src/backup.js';
 import * as db from './src/storage.js';
+import { renderHealth } from './src/health-view.js';
 
 const main = document.getElementById('main');
 const nav = document.querySelector('.tabs');
 const dialog = document.getElementById('dialog');
 const toastEl = document.getElementById('toast');
 
-const state = { profile: null, settings: { ...db.DEFAULT_SETTINGS }, entries: [] };
+const state = { profile: null, settings: { ...db.DEFAULT_SETTINGS }, entries: [], measurements: [] };
 
 /* ---------- Hilfsfunktionen ---------- */
 
@@ -152,6 +153,7 @@ function viewOnboarding() {
   nav.hidden = true;
   main.innerHTML = `
   <section class="page onboarding">
+    <img class="logo logo-l" src="icons/logo.svg" alt="" width="72" height="72">
     <h1>Ein ruhiger Blick auf die ersten Monate</h1>
     <p class="lead">Viele Eltern erleben Zeiten, in denen ihr Baby plötzlich mehr Nähe braucht, unruhiger schläft oder schneller weint. Diese App zeigt dir, wann solche Phasen nach einem bekannten Modell <em>ungefähr</em> liegen können.</p>
     <p>Sie misst nichts, vergibt keine Punkte und vergleicht dein Kind mit niemandem. Jedes Kind hat sein eigenes Tempo.</p>
@@ -162,7 +164,7 @@ function viewOnboarding() {
       <label>Errechneter Geburtstermin <span class="hint">optional, empfohlen</span>
         <input name="dueDate" type="date">
       </label>
-      <p class="hint">Das Modell rechnet ab dem errechneten Termin. Kam dein Kind früher oder später, verschieben sich die Phasen entsprechend.</p>
+      <p class="hint">Damit liegen die Phasen genauer, falls dein Kind früher oder später kam.</p>
       <label>Geburtstag
         <input name="birthDate" type="date" required max="${today()}">
       </label>
@@ -213,23 +215,14 @@ function readProfileForm(form) {
   if (dueDate && Math.abs(daysBetween(birthDate, dueDate)) > 120) {
     return err('Termin und Geburtstag liegen mehr als vier Monate auseinander. Bitte prüfen.');
   }
-  return { babyName: String(f.get('babyName') || '').trim() || null, birthDate, dueDate };
+  const sex = f.has('sex') ? String(f.get('sex') || '') || null : state.profile?.sex ?? null;
+  return { babyName: String(f.get('babyName') || '').trim() || null, birthDate, dueDate, sex };
 }
 
 function viewToday() {
   const t = today();
   const age = ageInfo(state.profile, t);
   const o = orientation(state.profile, t);
-
-  let correctedLine = '';
-  if (age.corrected) {
-    const early = age.corrected.offsetDays < 0;
-    const diff = ageText(Math.abs(age.corrected.offsetDays));
-    correctedLine =
-      age.corrected.days >= 0
-        ? `<p class="sub">Ab dem errechneten Termin gezählt: ${ageText(age.corrected.days)} (${diff} ${early ? 'früher' : 'später'} geboren als errechnet).</p>`
-        : `<p class="sub">Der errechnete Termin ist erst in ${plural(-age.corrected.days, 'Tag', 'Tagen')}. Die Phasen zählen ab dann.</p>`;
-  }
 
   let now;
   if (o.around.length) {
@@ -274,12 +267,12 @@ function viewToday() {
   main.innerHTML = `
   <section class="page">
     <header class="hello">
+      <img class="logo" src="icons/logo.svg" alt="" width="56" height="56">
       <h1>${esc(childName())} ist ${ageText(age.days)} alt</h1>
-      ${correctedLine}
     </header>
     <figure class="timeline-wrap">
       ${timelineSvg(o, t)}
-      <figcaption>Die weichen Ränder sind Absicht: Niemand weiß auf die Woche genau, wann ein Kind eine Phase erlebt, oder ob überhaupt.</figcaption>
+      <figcaption>Die Ränder sind bewusst unscharf: Jedes Kind hat sein eigenes Tempo.</figcaption>
     </figure>
     ${now}
     <aside class="good-to-know">
@@ -317,7 +310,6 @@ function viewPhases() {
             <div class="body">
               <p>${esc(leap.summary)}</p>
               <p class="muted">Manche Eltern bemerken: ${leap.noticed.map(esc).join(', ')}.</p>
-              <p class="muted">Laut Modell um Woche ${leap.startWeek}–${leap.endWeek}${state.profile.dueDate ? ' ab Termin' : ''}.</p>
               ${moreBlock(leap)}
             </div>
           </details>
@@ -469,6 +461,13 @@ function viewMore() {
       <label>Name <span class="hint">optional</span><input name="babyName" maxlength="60" placeholder="z. B. Merle" value="${esc(p.babyName ?? '')}"></label>
       <label>Errechneter Geburtstermin <span class="hint">optional</span><input name="dueDate" type="date" value="${p.dueDate ?? ''}"></label>
       <label>Geburtstag<input name="birthDate" type="date" required max="${today()}" value="${p.birthDate}"></label>
+      <label>Geschlecht <span class="hint">optional, nur für die Wachstumskurve</span>
+        <select name="sex">
+          <option value="" ${!p.sex ? 'selected' : ''}>keine Angabe</option>
+          <option value="female" ${p.sex === 'female' ? 'selected' : ''}>Mädchen</option>
+          <option value="male" ${p.sex === 'male' ? 'selected' : ''}>Junge</option>
+        </select>
+      </label>
       <button type="submit">Profil speichern</button>
     </form>
 
@@ -485,9 +484,10 @@ function viewMore() {
     </div>
     <p class="hint">Sicherungen der früheren Android-App (JSON oder ZIP) lassen sich ebenfalls laden.</p>
 
-    <h2 id="quellen">Woher die Zeitpunkte kommen</h2>
+    <h2 id="quellen">Woher die Inhalte kommen</h2>
     <p>Die Phasen stammen aus dem Elternratgeber „Oje, ich wachse!“ von Hetty van de Rijt und Frans Plooij (englisch „The Wonder Weeks“). Die Autoren rechnen ab dem errechneten Geburtstermin, nicht ab dem Geburtstag.</p>
     <p>Die Grundlage ist dünn: Die ursprüngliche Beobachtung umfasste 15 Familien. Spätere Studien konnten feste, für alle Kinder gleiche Zeitpunkte nicht oder nur teilweise bestätigen. Die Entwicklungspsychologie beschreibt Entwicklung heute eher als fließend und sehr individuell. Deshalb zeigt diese App nur grobe Zeiträume, nie Ziele oder Prozentwerte.</p>
+    <p>Die Gesundheitsinhalte stützen sich auf offizielle Quellen: WHO-Wachstumsstandards, den STIKO-Impfkalender 2026, die U-Untersuchungs-Zeiträume des Bundesgesundheitsministeriums, die Giftinformationszentren laut Bundesinstitut für Risikobewertung, die Elternleitlinie Fieber (DGKJ u. a.), gesund.bund.de und Kinderärzte im Netz (BVKJ). Sie ersetzen keine ärztliche Beratung.</p>
     <p class="hint">Ausführliche Quellenliste im Projekt unter docs/QUELLEN.md.</p>
 
     <h2>Datenschutz</h2>
@@ -501,11 +501,12 @@ function viewMore() {
     ev.preventDefault();
     const profile = readProfileForm(ev.target);
     if (!profile) return;
-    const dropped = state.entries.filter((e) => daysBetween(profile.birthDate, e.date) < 0).length;
+    const dropped = [...state.entries, ...state.measurements].filter((e) => daysBetween(profile.birthDate, e.date) < 0).length;
     if (dropped && !confirm(`${plural(dropped, 'Eintrag liegt', 'Einträge liegen')} vor dem neuen Geburtstag und ${dropped === 1 ? 'wird' : 'werden'} gelöscht. Fortfahren?`)) return;
     await db.saveProfile(profile);
     state.profile = profile;
     state.entries = state.entries.filter((e) => daysBetween(profile.birthDate, e.date) >= 0);
+    state.measurements = state.measurements.filter((m) => daysBetween(profile.birthDate, m.date) >= 0);
     toast('Profil gespeichert.');
   });
   main.querySelector('#diary').addEventListener('change', async (ev) => {
@@ -521,6 +522,7 @@ function viewMore() {
     await db.clearAll();
     state.profile = null;
     state.entries = [];
+    state.measurements = [];
     state.settings = { ...db.DEFAULT_SETTINGS };
     location.hash = '';
     render();
@@ -547,7 +549,7 @@ async function importBackup(ev) {
     const msg = `Sicherung mit ${plural(parsed.entries.length, 'Eintrag', 'Einträgen')} laden? Die Daten in diesem Browser werden dabei ersetzt.`;
     if (!confirm(msg)) return;
     await db.replaceAll(parsed);
-    Object.assign(state, { profile: parsed.profile, settings: parsed.settings, entries: parsed.entries });
+    Object.assign(state, { profile: parsed.profile, settings: parsed.settings, entries: parsed.entries, measurements: parsed.measurements });
     toast(
       parsed.missingPhotos
         ? `Geladen. ${plural(parsed.missingPhotos, 'Foto fehlte', 'Fotos fehlten')} in der Datei.`
@@ -561,7 +563,11 @@ async function importBackup(ev) {
 
 /* ---------- Steuerung ---------- */
 
-const VIEWS = { heute: viewToday, phasen: viewPhases, tagebuch: viewDiary, mehr: viewMore };
+function viewHealth() {
+  renderHealth({ main, state, esc, fmtDate, today: today(), dialog, db, toast, render });
+}
+
+const VIEWS = { heute: viewToday, phasen: viewPhases, tagebuch: viewDiary, gesundheit: viewHealth, mehr: viewMore };
 
 function render() {
   if (!state.profile) return viewOnboarding();
