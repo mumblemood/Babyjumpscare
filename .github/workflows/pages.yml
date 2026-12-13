@@ -38,6 +38,11 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html app.js styles.css sw.js manifest.webmanifest icons src _site/
+          # Jede Veröffentlichung bekommt eine eigene Service-Worker-Version.
+          # So erkennen installierte Apps jede neue Fassung, auch wenn VERSION
+          # in sw.js nicht von Hand erhöht wurde.
+          sed -i "s/^const VERSION = '[^']*';/const VERSION = '${GITHUB_SHA::12}';/" _site/sw.js
+          grep -q "const VERSION = '${GITHUB_SHA::12}';" _site/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
