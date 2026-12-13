@@ -69,3 +69,77 @@ Zusammenfassungen:
 3. Kein Abhaken von Anzeichen, das ein Fenster „bestätigt“ oder verschiebt.
 4. Deutlicher Hinweis, dass Kinder verschieden sind und dass bei Sorgen
    Kinderärztin, Kinderarzt oder Hebamme die richtigen Ansprechpersonen sind.
+
+# Gesundheit: Quellen
+
+Die Inhalte unter „Gesundheit“ fassen offizielle Quellen vorsichtig zusammen
+und ersetzen keine ärztliche Beratung. Stand der Recherche: Dezember 2026.
+
+## Wachstum
+
+- **WHO Child Growth Standards (2006):** Gewicht-, Länge- und
+  Kopfumfang-für-Alter, 0–24 Monate, LMS-Parameter je Monat
+  (<https://www.who.int/tools/child-growth-standards>). Die Werte stammen
+  unverändert aus den WHO-Tabellen, wie sie im Python-Paket `pygrowup` 0.8.2
+  mitgeliefert werden (`src/growth-data.js`); Stichproben gegen die
+  WHO-z-Score-Tabellen sind in `tests/health.test.mjs` geprüft.
+- Die App zeigt nur das Band ±2 Standardabweichungen und den eigenen Verlauf,
+  **keine Perzentil-Zahl, keinen Rang, keine Mittellinie**.
+- Korrigiertes Alter nur bei Frühgeborenen (mehr als 3 Wochen vor Termin).
+- Hinweis: Die Kurven im deutschen U-Heft können auf anderen Referenzdaten
+  beruhen.
+
+## U-Untersuchungen
+
+- Zeiträume U1–U9 laut Bundesgesundheitsministerium:
+  <https://www.bundesgesundheitsministerium.de/themen/praevention/kindergesundheit/frueherkennungsuntersuchung-bei-kindern>
+  (U1 nach der Geburt, U2 3.–10. Lebenstag, U3 4.–5. Lebenswoche, U4 3.–4.,
+  U5 6.–7., U6 10.–12., U7 21.–24., U7a 34.–36., U8 46.–48., U9 60.–64.
+  Lebensmonat).
+
+## Impfungen
+
+- **STIKO-Empfehlungen 2026**, Epidemiologisches Bulletin 4/2026 (RKI), und
+  Impfkalender 2026 (BIÖG, infektionsschutz.de):
+  <https://www.rki.de/DE/Themen/Infektionskrankheiten/Impfen/Staendige-Impfkommission/Empfehlungen-der-STIKO/Empfehlungen/empfehlungen-node.html>
+- Umgesetzt: Rotaviren ab 6 Wochen (2–3 Dosen), 6-fach, Pneumokokken und
+  Meningokokken B mit 2 und 4 Monaten, 6-fach und Pneumokokken mit 11 Monaten,
+  MenB mit 12 Monaten, MMR und Varizellen mit 11 und 15 Monaten, Auffrischung
+  mit 5–6 Jahren; Frühgeborene zusätzlich 6-fach und Pneumokokken mit
+  3 Monaten; RSV-Antikörper je nach Geburtsmonat.
+- **Neu 2026:** Die MenC-Impfung mit 12 Monaten entfällt; MenACWY mit 12–14
+  Jahren.
+- Der Kalender muss jedes Jahr nach der neuen STIKO-Veröffentlichung (meist
+  Januar) geprüft werden: `src/health.js`.
+
+## Notfall
+
+- **Giftinformationszentren:** Bundesinstitut für Risikobewertung (BfR),
+  <https://www.bfr.bund.de/deutsches-produktregister-de-pro/giftinformationszentren-in-deutschland/>.
+  Die Zuständigkeit für Berlin (Berlin, Brandenburg), Bonn (NRW), Freiburg
+  (Baden-Württemberg) und München (Bayern) nennt die BfR-Seite nicht
+  ausdrücklich; sie entspricht der üblichen Zuordnung und sollte bei Gelegenheit
+  gegengeprüft werden.
+- **112** (Notruf) und **116117** (ärztlicher Bereitschaftsdienst).
+- **Fieber:** Elternleitlinie „Fieber bei Kindern und Jugendlichen“ (DGKJ u. a.,
+  1. Auflage 2024, basierend auf der AWMF-S3-Leitlinie Fiebermanagement),
+  über Kinderärzte im Netz:
+  <https://www.kinderaerzte-im-netz.de/media/68b19e8bb49d38294c4c9b6c/source/fieber-leitlinie-fur-eltern..pdf>.
+  Bewusst **keine Dosierungen** in der App, nur der Hinweis auf Beipackzettel
+  und Praxis.
+
+## Kinderkrankheiten
+
+- Erkältung/RSV: Bundesgesundheitsministerium, „Was ist RSV“,
+  <https://www.bundesgesundheitsministerium.de/themen/praevention/impfungen/schutz-vor-rsv-infektionen/was-ist-rsv.html>,
+  plus Warnzeichen der Elternleitlinie Fieber
+- Magen-Darm-Infekt: Kinderärzte im Netz (BVKJ),
+  <https://www.kinderaerzte-im-netz.de/media/68594db2b49d38aadcdcc2b6/source/magen-darm-infektion-langform-pdf..pdf>
+- Pseudokrupp: <https://gesund.bund.de/pseudokrupp>
+- Mittelohrentzündung: <https://gesund.bund.de/akute-mittelohrentzuendung>
+- Drei-Tage-Fieber und Fieberkrampf: <https://gesund.bund.de/drei-tage-fieber>
+- Hand-Fuß-Mund-Krankheit: <https://gesund.bund.de/hand-fuss-mund-krankheit-hfmk>
+- Windpocken: <https://gesund.bund.de/windpocken>
+
+Vor einer breiten Veröffentlichung sollten die medizinischen Texte einmal von
+einer Kinderärztin oder einem Kinderarzt gegengelesen werden.

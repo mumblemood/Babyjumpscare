@@ -31,6 +31,11 @@ anderen.** Sie soll beruhigen und einordnen, nicht Erwartungen wecken.
 - **Phasen:** Alle zehn Phasen mit groben Zeiträumen und Beschreibung. Über
   „mehr…“ klappen ausführliche Texte, Beispiele aus dem Alltag, Tipps zum
   Begleiten und Spielideen auf (`src/leap-details.js`), ohne etwas zum Abhaken.
+- **Gesundheit:** Notfallnummern (112, 116117, Giftnotruf, eigene
+  Kinderarztpraxis) und Fieber-Faustregeln; Gewicht, Länge und Kopfumfang im
+  WHO-Band (ohne Perzentil-Zahl); U-Untersuchungen und STIKO-Impfkalender ab
+  Geburt; häufige Kinderkrankheiten mit Warnzeichen. Quellen in
+  [docs/QUELLEN.md](docs/QUELLEN.md). Ersetzt keine ärztliche Beratung.
 - **Tagebuch (optional, standardmäßig aus):** Pro Tag eine Notiz, optionale
   Stichworte und ein Foto. Ohne Auswertung und ohne Einfluss auf die Phasen.
 - **Sicherung:** Export als JSON (mit oder ohne Fotos), Import von
@@ -71,6 +76,10 @@ src/dates.js          Datums- und Phasenrechnung
 src/tags.js           optionale Tagebuch-Stichworte
 src/backup.js         Sicherung lesen/schreiben inkl. Android-Format
 src/zip.js            minimaler ZIP-Leser für Android-Sicherungen
+src/growth.js         Wachstumsband (WHO-LMS), Messwert-Prüfung
+src/growth-data.js    WHO-Tabellen 0–24 Monate (generiert)
+src/health.js         U-Untersuchungen, Impfkalender, Notfall, Krankheiten
+src/health-view.js    Ansicht „Gesundheit“
 src/storage.js        IndexedDB
 tests/                Unit-Tests
 docs/QUELLEN.md       Quellen und Einordnung
@@ -88,15 +97,16 @@ auf und lädt geöffnete Seiten einmal neu.
 GitHub Pages. Dafür einmalig unter *Settings → Pages → Build and deployment*
 als Quelle „GitHub Actions“ wählen.
 
-## Sicherungsformat (Version 3)
+## Sicherungsformat (Version 4)
 
 ```json
 {
   "format": "baby-leap-tracker-backup",
-  "version": 3,
+  "version": 4,
   "exportedAt": "2026-12-13T12:00:00.000Z",
-  "profile": { "babyName": "Ida", "birthDate": "2026-09-10", "dueDate": "2026-09-24" },
-  "settings": { "diaryEnabled": true },
+  "profile": { "babyName": "Ida", "birthDate": "2026-09-10", "dueDate": "2026-09-24", "sex": "female" },
+  "settings": { "diaryEnabled": true, "doctorName": "", "doctorPhone": "", "poisonCenterId": "berlin" },
+  "measurements": [{ "date": "2026-10-08", "weightKg": 4.6, "lengthCm": 55, "headCm": 37.5 }],
   "entries": [
     { "date": "2026-12-13", "tags": ["calm"], "note": "Erster Spaziergang im Schnee.", "photo": null }
   ]
@@ -104,7 +114,7 @@ als Quelle „GitHub Actions“ wählen.
 ```
 
 `photo` ist entweder `null` oder eine JPEG-Data-URL. Versionen 1 und 2 (Android)
-werden beim Import gelesen; ihre `signs` werden zu Tagebuch-Stichworten.
+werden beim Import gelesen; ihre `signs` werden zu Tagebuch-Stichworten. Version 3 (Webapp ohne Gesundheitsdaten) bleibt lesbar.
 
 ## Frühere Android-App
 

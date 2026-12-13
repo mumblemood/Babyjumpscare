@@ -20,22 +20,24 @@ const android = {
   ],
 };
 
-test('Rundreise Format 3', () => {
+test('Rundreise Format 4', () => {
   const data = {
-    profile: { babyName: 'Ida', birthDate: '2026-01-01', dueDate: '2026-01-10' },
-    settings: { diaryEnabled: true },
+    profile: { babyName: 'Ida', birthDate: '2026-01-01', dueDate: '2026-01-10', sex: 'female' },
+    settings: { diaryEnabled: true, doctorName: 'Dr. Beispiel', doctorPhone: '030 123456', poisonCenterId: 'berlin' },
+    measurements: [{ date: '2026-02-01', weightKg: 4.2, lengthCm: 54, headCm: null }],
     entries: [
       { date: '2026-03-02', tags: ['calm'], note: 'schön', photo: 'data:image/jpeg;base64,AAAA' },
       { date: '2026-03-01', tags: [], note: '', photo: null },
     ],
   };
   const doc = buildBackup(data, { now: new Date('2026-12-13T10:00:00Z') });
-  assert.equal(doc.version, 3);
+  assert.equal(doc.version, 4);
   assert.equal(doc.entries[0].date, '2026-03-01');
   const back = parseBackupText(JSON.stringify(doc), TODAY);
   assert.deepEqual(back.profile, data.profile);
   assert.equal(back.entries[1].photo, 'data:image/jpeg;base64,AAAA');
-  assert.equal(back.settings.diaryEnabled, true);
+  assert.deepEqual(back.settings, data.settings);
+  assert.deepEqual(back.measurements, data.measurements);
 
   const noPhotos = buildBackup(data, { includePhotos: false });
   assert.ok(noPhotos.entries.every((e) => e.photo === null));
@@ -44,6 +46,7 @@ test('Rundreise Format 3', () => {
 test('Android-JSON (Format 2) wird gelesen, fehlende Fotos gezählt', () => {
   const r = parseBackupText(JSON.stringify(android), TODAY);
   assert.equal(r.profile.dueDate, null);
+  assert.deepEqual(r.measurements, []);
   assert.deepEqual(r.entries[0].tags, ['clinginess', 'sleep']);
   assert.equal(r.missingPhotos, 1);
   assert.equal(r.settings.diaryEnabled, true);
@@ -74,5 +77,7 @@ test('Fehlerfälle werden abgelehnt', async () => {
   bad({ ...android, checkIns: [{ date: '2026-02-01', signs: ['xyz'] }] });
   bad({ ...android, checkIns: [{ date: '2026-02-01' }, { date: '2026-02-01' }] });
   bad({ format: 'baby-leap-tracker-backup', version: 3, profile: { birthDate: '2026-01-01' }, entries: [{ date: '2026-02-01', photo: 'javascript:alert(1)' }] });
+  bad({ format: 'baby-leap-tracker-backup', version: 4, profile: { birthDate: '2026-01-01' }, measurements: [{ date: '2026-02-01', weightKg: 4200 }] });
+  bad({ format: 'baby-leap-tracker-backup', version: 4, profile: { birthDate: '2026-01-01', sex: 'x' } });
   await assert.rejects(parseBackupFile(new Uint8Array(), TODAY), BackupError);
 });

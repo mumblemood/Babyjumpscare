@@ -7,7 +7,7 @@
  * installierte App auf einem alten Stand hängen.
  * Bei Änderungen an den Dateien VERSION erhöhen.
  */
-const VERSION = 'v2.1.1';
+const VERSION = 'v2.2.0';
 const FILES = [
   './',
   'index.html',
@@ -15,6 +15,7 @@ const FILES = [
   'app.js',
   'manifest.webmanifest',
   'icons/icon.svg',
+  'icons/logo.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'src/leaps.js',
@@ -23,6 +24,10 @@ const FILES = [
   'src/tags.js',
   'src/backup.js',
   'src/zip.js',
+  'src/growth.js',
+  'src/growth-data.js',
+  'src/health.js',
+  'src/health-view.js',
   'src/storage.js',
 ];
 

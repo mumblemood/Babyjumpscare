@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Baby Leap Tracker</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#24304a"/>
+      <stop offset="1" stop-color="#16202e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#f0cb6a" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#f0cb6a" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="crescent">
+      <rect width="512" height="512" fill="#fff"/>
+      <circle cx="318" cy="166" r="86" fill="#000"/>
+    </mask>
+    <linearGradient id="haze" x1="0" x2="1">
+      <stop offset="0" stop-color="#b7b0e6" stop-opacity="0"/>
+      <stop offset=".3" stop-color="#b7b0e6" stop-opacity=".9"/>
+      <stop offset=".7" stop-color="#b7b0e6" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#b7b0e6" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#sky)"/>
+  <circle cx="262" cy="206" r="170" fill="url(#glow)"/>
+  <circle cx="262" cy="206" r="98" fill="#f0cb6a" mask="url(#crescent)"/>
+  <circle cx="372" cy="124" r="9" fill="#e4eaf0"/>
+  <circle cx="404" cy="200" r="6" fill="#e4eaf0" opacity=".8"/>
+  <circle cx="132" cy="146" r="7" fill="#e4eaf0" opacity=".7"/>
+  <rect x="70" y="330" width="372" height="76" rx="38" fill="url(#haze)" opacity=".75"/>
+  <path d="M64 370 C 128 336, 192 404, 256 370 S 384 336, 448 370" fill="none" stroke="#e4eaf0" stroke-width="16" stroke-linecap="round"/>
+</svg>
