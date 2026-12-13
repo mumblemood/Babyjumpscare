@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Ruhige Orientierung zu Entwicklungsphasen im ersten Lebensjahr – lokal im Browser, ohne Konto.">
+  <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121822" media="(prefers-color-scheme: dark)">
+  <title>Baby Leap Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt springen</a>
+  <main id="main" tabindex="-1">
+    <noscript><p class="page">Diese App braucht JavaScript. Es werden keine Daten an Server gesendet.</p></noscript>
+  </main>
+  <nav class="tabs" aria-label="Bereiche" hidden>
+    <a href="#heute" data-tab="heute">Heute</a>
+    <a href="#phasen" data-tab="phasen">Phasen</a>
+    <a href="#tagebuch" data-tab="tagebuch">Tagebuch</a>
+    <a href="#mehr" data-tab="mehr">Mehr</a>
+  </nav>
+  <dialog id="dialog"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
