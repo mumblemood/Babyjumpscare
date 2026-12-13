@@ -1,9 +1,13 @@
 /*
  * Service Worker: hält die App offline verfügbar. Er speichert nur die
  * eigenen Dateien und stellt keine Netzwerkanfragen an fremde Server.
+ *
+ * Strategie „Netz zuerst“: Online kommt immer die aktuelle Fassung vom Server
+ * (am HTTP-Cache vorbei), offline die zuletzt gespeicherte. So bleibt keine
+ * installierte App auf einem alten Stand hängen.
  * Bei Änderungen an den Dateien VERSION erhöhen.
  */
-const VERSION = 'v2.1.0';
+const VERSION = 'v2.1.1';
 const FILES = [
   './',
   'index.html',
@@ -23,7 +27,13 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' umgeht den HTTP-Cache, sonst landen evtl. alte Dateien im neuen Cache.
+  event.waitUntil(
+    caches
+      .open(VERSION)
+      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -39,6 +49,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || fetch(event.request)),
+    fetch(event.request, { cache: 'no-cache' })
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html')),
+      ),
   );
 });
