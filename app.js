@@ -1,6 +1,7 @@
 import { LEAPS, TIMELINE_WEEKS } from './src/leaps.js';
 import { ageInfo, orientation, phaseState, todayIso, daysBetween, isIsoDate } from './src/dates.js';
 import { TAGS, tagLabel } from './src/tags.js';
+import { LEAP_DETAILS } from './src/leap-details.js';
 import { buildBackup, parseBackupFile, BackupError } from './src/backup.js';
 import * as db from './src/storage.js';
 
@@ -110,6 +111,41 @@ function timelineSvg(o, todayIsoDate) {
   </svg>`;
 }
 
+/* ---------- Ausführliche Infos („mehr…“) ---------- */
+
+/**
+ * Aufklappbarer Block mit Beschreibung, Beispielen, Tipps und Spielideen.
+ * Standardmäßig zu, damit die Übersicht kurz bleibt.
+ */
+function moreBlock(leap) {
+  const d = LEAP_DETAILS[leap.id];
+  if (!d) return '';
+  const id = `more-${leap.id}-${(moreBlock.n = (moreBlock.n ?? 0) + 1)}`;
+  const list = (items) => `<ul class="soft-list">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `
+    <button type="button" class="more-toggle" aria-expanded="false" aria-controls="${id}">mehr…</button>
+    <div class="more" id="${id}" hidden>
+      ${d.description.map((p) => `<p>${esc(p)}</p>`).join('')}
+      <h3>So erleben es manche Eltern</h3>
+      <ul class="examples">${d.experiences.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>Was helfen kann</h3>
+      ${list(d.support)}
+      <h3>Ideen zum Spielen</h3>
+      ${list(d.play)}
+      <p class="muted">Alles nur Angebote. Wenn dein Kind keine Lust hat, ist das auch eine Antwort. Spielsachen ohne Kleinteile wählen und kleine Kinder beim Spielen nicht allein lassen.</p>
+    </div>`;
+}
+
+main.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('.more-toggle');
+  if (!btn) return;
+  const panel = document.getElementById(btn.getAttribute('aria-controls'));
+  const open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'weniger' : 'mehr…';
+  panel.hidden = !open;
+});
+
 /* ---------- Ansichten ---------- */
 
 function viewOnboarding() {
@@ -211,6 +247,7 @@ function viewToday() {
         <h3>Manche Eltern bemerken</h3>
         <ul class="soft-list">${leap.noticed.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
         <p class="reassure">Wenn ihr davon nichts merkt, ist das genauso in Ordnung. Viele Babys gehen durch diese Zeit, ohne dass es auffällt.</p>
+        ${moreBlock(leap)}
         ${others
           .map(
             (x) =>
@@ -281,6 +318,7 @@ function viewPhases() {
               <p>${esc(leap.summary)}</p>
               <p class="muted">Manche Eltern bemerken: ${leap.noticed.map(esc).join(', ')}.</p>
               <p class="muted">Laut Modell um Woche ${leap.startWeek}–${leap.endWeek}${state.profile.dueDate ? ' ab Termin' : ''}.</p>
+              ${moreBlock(leap)}
             </div>
           </details>
         </li>`;

@@ -28,7 +28,9 @@ anderen.** Sie soll beruhigen und einordnen, nicht Erwartungen wecken.
 - **Heute:** Alter (und korrigiertes Alter, wenn der errechnete Termin bekannt
   ist), ein Zeitstrahl bis etwa 18 Monate mit verschwimmenden Phasen, die
   Phase „rund um jetzt“ mit Beschreibung und was manche Eltern bemerken.
-- **Phasen:** Alle zehn Phasen mit groben Zeiträumen und Beschreibung.
+- **Phasen:** Alle zehn Phasen mit groben Zeiträumen und Beschreibung. Über
+  „mehr…“ klappen ausführliche Texte, Beispiele aus dem Alltag, Tipps zum
+  Begleiten und Spielideen auf (`src/leap-details.js`), ohne etwas zum Abhaken.
 - **Tagebuch (optional, standardmäßig aus):** Pro Tag eine Notiz, optionale
   Stichworte und ein Foto. Ohne Auswertung und ohne Einfluss auf die Phasen.
 - **Sicherung:** Export als JSON (mit oder ohne Fotos), Import von
@@ -64,6 +66,7 @@ app.js                Oberfläche und Ansichten
 styles.css            Gestaltung (hell/dunkel)
 sw.js                 Offline-Cache
 src/leaps.js          Phasen-Katalog mit Quellenhinweis
+src/leap-details.js   ausführliche Texte, Tipps und Spielideen je Phase
 src/dates.js          Datums- und Phasenrechnung
 src/tags.js           optionale Tagebuch-Stichworte
 src/backup.js         Sicherung lesen/schreiben inkl. Android-Format

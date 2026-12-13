@@ -107,6 +107,22 @@ a { color: var(--accent); }
 .good-to-know { margin-top: 2rem; }
 .good-to-know h2 { margin-top: 0; }
 
+.more-toggle {
+  min-height: 40px;
+  padding: .35rem 1rem;
+  margin: 0 0 1rem;
+  font-size: .95rem;
+}
+.more { margin-bottom: 1rem; }
+.more h3 { margin-top: 1.25rem; }
+.examples { list-style: none; padding: 0; margin: 0 0 1rem; }
+.examples li {
+  border-left: 3px solid var(--phase);
+  padding: .1rem 0 .1rem .8rem;
+  margin: .5rem 0;
+  font-style: italic;
+}
+
 /* ---------- Phasenliste ---------- */
 
 .phase-list { list-style: none; padding: 0; margin: 1.5rem 0; border-top: 1px solid var(--line); }

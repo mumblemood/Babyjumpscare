@@ -3,7 +3,7 @@
  * eigenen Dateien und stellt keine Netzwerkanfragen an fremde Server.
  * Bei Änderungen an den Dateien VERSION erhöhen.
  */
-const VERSION = 'v2.0.1';
+const VERSION = 'v2.1.0';
 const FILES = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'src/leaps.js',
+  'src/leap-details.js',
   'src/dates.js',
   'src/tags.js',
   'src/backup.js',
