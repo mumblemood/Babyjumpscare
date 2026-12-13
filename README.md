@@ -87,9 +87,11 @@ docs/QUELLEN.md       Quellen und Einordnung
 
 **Updates:** Der Service Worker arbeitet nach „Netz zuerst“: Online lädt die
 App immer die aktuelle Fassung vom Server, offline die zuletzt gespeicherte.
-Neue Funktionen kommen damit beim nächsten Öffnen automatisch an. `VERSION` in
-`sw.js` bei Änderungen trotzdem erhöhen; das räumt den alten Offline-Cache
-auf und lädt geöffnete Seiten einmal neu.
+Beim Veröffentlichen setzt der Workflow `VERSION` in `sw.js` automatisch auf
+den Commit. Installierte Apps fragen beim Öffnen, beim Zurückholen aus dem
+Hintergrund und alle 30 Minuten nach einer neuen Fassung und laden dann einmal
+neu (bei offenem Eingabedialog erst nach dem Schließen). Neue Funktionen kommen
+so ohne Cache-Löschen an.
 
 ## Veröffentlichung
 

@@ -5,7 +5,7 @@
  * Strategie „Netz zuerst“: Online kommt immer die aktuelle Fassung vom Server
  * (am HTTP-Cache vorbei), offline die zuletzt gespeicherte. So bleibt keine
  * installierte App auf einem alten Stand hängen.
- * Bei Änderungen an den Dateien VERSION erhöhen.
+ * VERSION setzt der Veröffentlichungs-Workflow automatisch auf den Commit.
  */
 const VERSION = 'v2.2.0';
 const FILES = [

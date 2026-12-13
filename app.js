@@ -604,16 +604,38 @@ document.addEventListener('visibilitychange', () => {
   }
   render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    // Übernimmt eine neue Fassung die Kontrolle, einmal neu laden, damit sie sofort sichtbar ist.
-    const hadController = !!navigator.serviceWorker.controller;
+    // Übernimmt eine neue Fassung die Kontrolle, einmal neu laden, damit sie
+    // sofort sichtbar ist. Ist gerade ein Eingabedialog offen, erst danach.
+    // Der allererste Service Worker übernimmt ohne Neuladen; jeder spätere
+    // Wechsel bedeutet eine neue Fassung.
+    let hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !reloaded) {
-        reloaded = true;
-        location.reload();
+    const reloadSoon = () => {
+      if (reloaded) return;
+      if (dialog.open) {
+        dialog.addEventListener('close', reloadSoon, { once: true });
+        return;
       }
+      reloaded = true;
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) reloadSoon();
+      hadController = true;
     });
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker
+      .register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        // Eine installierte App wird auf dem Handy oft nur aus dem Hintergrund
+        // geholt, ohne neu zu laden. Darum beim Zurückkehren und regelmäßig
+        // nach einer neuen Fassung fragen.
+        const check = () => reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') check();
+        });
+        setInterval(check, 30 * 60 * 1000);
+      })
+      .catch(() => {});
   }
 })();
 
