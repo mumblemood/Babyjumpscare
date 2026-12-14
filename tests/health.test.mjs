@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { lmsValue, bandAt, growthAgeMonths, series, validateMeasurement } from '../src/growth.js';
 import { WHO_LMS } from '../src/growth-data.js';
 import { addMonths } from '../src/dates.js';
+import { CPR, EMERGENCIES } from '../src/emergency.js';
 import { uSchedule, vaccinationSchedule, rsvAdvice, isPreterm, POISON_CENTERS, ILLNESSES, telHref } from '../src/health.js';
 
 test('WHO-Tabellen: bekannte Medianwerte', () => {
@@ -86,4 +87,30 @@ test('Notfall und Krankheiten vollständig', () => {
     for (const k of ['signs', 'help', 'doctor', 'emergency']) assert.ok(Array.isArray(i[k]), `${i.id}.${k}`);
     assert.ok(!/Perzentil|%/.test(JSON.stringify(i)));
   }
+});
+
+test('Erste Hilfe: Leitlinienwerte und vollständige Einträge', () => {
+  const cpr = JSON.stringify(CPR);
+  assert.match(cpr, /5\sMal beatmen/);
+  assert.match(cpr, /15\sMal drücken und 2\sMal beatmen/);
+  assert.match(cpr, /100 bis 120/);
+  assert.match(cpr, /ein Drittel/);
+  assert.match(cpr, /10 Sekunden/);
+  assert.match(cpr, /Lautsprecher/);
+  assert.ok(CPR.source);
+  const ids = EMERGENCIES.map((e) => e.id);
+  assert.deepEqual(ids, ['choking', 'head', 'burn', 'seizure', 'allergy', 'croup']);
+  for (const e of EMERGENCIES) {
+    for (const k of ['name', 'source']) assert.ok(e[k], `${e.id}.${k}`);
+    for (const k of ['call', 'steps', 'notes']) assert.ok(Array.isArray(e[k]) && e[k].length, `${e.id}.${k}`);
+  }
+  const choking = JSON.stringify(EMERGENCIES[0]);
+  assert.match(choking, /Oberbauchstöße/);
+  assert.match(choking, /Husten/);
+  assert.match(JSON.stringify(EMERGENCIES[2]), /handwarm/);
+});
+
+test('Giftnotruf Bayern: München 089', () => {
+  const m = POISON_CENTERS.find((c) => c.region === 'Bayern');
+  assert.equal(m.phone, '089 19240');
 });

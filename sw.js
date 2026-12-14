@@ -28,6 +28,7 @@ const FILES = [
   'src/growth-data.js',
   'src/health.js',
   'src/health-view.js',
+  'src/emergency.js',
   'src/storage.js',
 ];
 

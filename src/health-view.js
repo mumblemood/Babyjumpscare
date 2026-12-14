@@ -15,6 +15,7 @@ import {
   ILLNESSES,
 } from './health.js';
 import { daysBetween, isIsoDate } from './dates.js';
+import { CPR, EMERGENCIES } from './emergency.js';
 
 let uid = 0;
 
@@ -36,14 +37,25 @@ function emergencySection(ctx) {
   const poison = POISON_CENTERS.find((c) => c.id === s.poisonCenterId);
   const call = (label, phone, note) =>
     `<a class="call" href="${telHref(phone)}"><span class="l">${esc(label)}</span><span class="p">${esc(phone)}</span>${note ? `<span class="n">${esc(note)}</span>` : ''}</a>`;
+  const poisonOptions = (selected) =>
+    POISON_CENTERS.map((c) => `<option value="${c.id}" ${c.id === selected ? 'selected' : ''}>${esc(c.region)} (${esc(c.city)})</option>`).join('');
+
+  // Ohne gewähltes Bundesland steht der Giftnotruf trotzdem da: als Auswahl,
+  // die sofort gespeichert wird und dann zur Anrufkarte wird.
+  const poisonCall = poison
+    ? call(`Giftnotruf ${poison.city}`, poison.phone, 'Bei Verdacht auf Vergiftung, auch bei Pflanzen oder Medikamenten')
+    : `<label class="call call-pick"><span class="l">Giftnotruf</span>
+        <span class="n">Bundesland wählen, dann erscheint die Nummer:</span>
+        <select id="poison-pick"><option value="">Bundesland…</option>${poisonOptions('')}</select>
+      </label>`;
 
   return `
   <section id="notfall" class="health-section">
     <h2>Notfall</h2>
     <div class="calls">
       ${call('Notruf', '112', 'Lebensgefahr, Atemnot, Bewusstlosigkeit, Krampfanfall')}
+      ${poisonCall}
       ${call('Ärztlicher Bereitschaftsdienst', '116117', 'Wenn die Praxis zu hat und es nicht bis morgen warten kann')}
-      ${poison ? call(`Giftnotruf ${poison.city}`, poison.phone, 'Bei Verdacht auf Vergiftung, auch bei Pflanzen oder Medikamenten') : ''}
       ${s.doctorPhone ? call(s.doctorName || 'Kinderarztpraxis', s.doctorPhone) : ''}
     </div>
     ${more(`
@@ -53,7 +65,7 @@ function emergencySection(ctx) {
         <label>Giftnotruf für dein Bundesland
           <select name="poisonCenterId">
             <option value="">Bitte wählen</option>
-            ${POISON_CENTERS.map((c) => `<option value="${c.id}" ${c.id === s.poisonCenterId ? 'selected' : ''}>${esc(c.region)} (${esc(c.city)})</option>`).join('')}
+            ${poisonOptions(s.poisonCenterId)}
           </select>
         </label>
         <button type="submit">Kontakte speichern</button>
@@ -61,6 +73,35 @@ function emergencySection(ctx) {
       <h3>Alle Giftinformationszentren</h3>
       <ul class="soft-list">${POISON_CENTERS.map((c) => `<li>${esc(c.city)}: <a href="${telHref(c.phone)}">${esc(c.phone)}</a> <span class="muted">(${esc(c.region)})</span></li>`).join('')}</ul>
     `)}
+
+    <article class="cpr" id="wiederbeleben">
+      <h3>${esc(CPR.title)}</h3>
+      <ol class="cpr-steps">${CPR.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      <ul class="cpr-key">${CPR.key.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${more(`
+        ${list(CPR.details, esc)}
+        <p class="muted">Quelle: ${esc(CPR.source)}</p>
+      `)}
+    </article>
+
+    <h3>Erste Hilfe bei Kindernotfällen</h3>
+    <div class="aid">
+      ${EMERGENCIES.map(
+        (e) => `
+        <article class="aid-card" id="hilfe-${e.id}">
+          <h4>${esc(e.name)}</h4>
+          <p class="aid-label urgent">Sofort 112</p>
+          ${list(e.call, esc, 'soft-list urgent-list')}
+          <p class="aid-label">So hilfst du</p>
+          <ol class="aid-steps">${e.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+          ${e.doctor ? `<p><strong>${esc(e.doctorTitle)}:</strong></p>${list(e.doctor, esc)}` : ''}
+          ${more(`
+            ${list(e.notes, esc)}
+            <p class="muted">Quelle: ${esc(e.source)}</p>
+          `)}
+        </article>`,
+      ).join('')}
+    </div>
 
     <h3>Fieber</h3>
     <p>${esc(FEVER.definition)}</p>
@@ -334,6 +375,13 @@ export function renderHealth(ctx) {
       render();
     }),
   );
+  main.querySelector('#poison-pick')?.addEventListener('change', async (ev) => {
+    if (!ev.target.value) return;
+    state.settings = { ...state.settings, poisonCenterId: ev.target.value };
+    await db.saveSettings(state.settings);
+    render();
+    main.querySelector('#notfall')?.scrollIntoView();
+  });
   main.querySelector('#contacts').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const f = new FormData(ev.target);

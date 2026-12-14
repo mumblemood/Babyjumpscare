@@ -89,6 +89,40 @@ und ersetzen keine ärztliche Beratung. Stand der Recherche: Dezember 2026.
 - Hinweis: Die Kurven im deutschen U-Heft können auf anderen Referenzdaten
   beruhen.
 
+## Erste Hilfe am Kind (`src/emergency.js`)
+
+Eigene Formulierung, keine Kopie von Merkblättern.
+
+- **Wiederbelebung und Verschlucken:** European Resuscitation Council (ERC),
+  Leitlinien 2025, Paediatric Life Support (Resuscitation 2025;
+  <https://pubmed.ncbi.nlm.nih.gov/41117571/>), deutsche Fassung des German
+  Resuscitation Council: „Lebenserhaltende Maßnahmen bei Kindern“
+  (<https://www.grc-org.de>). Abgleich der Laien-Schritte zusätzlich über die
+  ERC-konforme Fassung des Resuscitation Council UK 2025.
+  Umgesetzt: Notruf sofort per Lautsprecher, 10 s Atemkontrolle, 5 Beatmungen,
+  15:2 (30:2 für Laien ohne Kinderkurs zulässig, sonst nur Drücken),
+  Drucktiefe mindestens ein Drittel (etwa 4 cm Baby, 5 cm Kind),
+  100–120/min, Zwei-Daumen-Technik beim Baby; Verschlucken: Husten fördern,
+  5 Rückenschläge, dann 5 Brustkorbstöße (Baby) bzw. 5 Oberbauchstöße
+  (Kind ab 1 Jahr), keine blinde Fingersuche.
+- **Verbrühung/Verbrennung:** Paulinchen e. V., Baby-Flyer 2026
+  (<https://www.paulinchen.de>): 112, nasse Kleidung samt Windel ausziehen,
+  kleine Flächen ca. 10 min mit handwarmem Wasser (ca. 20 °C), große Flächen
+  bei Säuglingen nicht kühlen, keine Hausmittel. Die ERC-Erste-Hilfe-Leitlinie
+  nennt allgemein kühleres Wasser und längere Dauer; für Babys gilt wegen der
+  Unterkühlungsgefahr die kinderspezifische Empfehlung.
+- **Sturz auf den Kopf:** Universitätsmedizin Mainz, Kinderchirurgie,
+  „Verhaltensregeln nach Schädel-Hirn-Trauma“: Warnzeichen und 48 Stunden
+  Beobachtung.
+- **Allergische Reaktion:** Deutscher Allergie- und Asthmabund (DAAB),
+  Anaphylaxie-Notfallplan: 112, Adrenalin-Autoinjektor seitlich in den
+  Oberschenkel („im Zweifel geben“), Lagerung nach Beschwerden.
+- **Fieberkrampf:** Elternleitlinie Fieber (DGKJ u. a., 2024); stabile
+  Seitenlage nach dem Krampf laut ERC-Leitlinien 2025, Erste Hilfe.
+- **Pseudokrupp:** gesund.bund.de, Pseudokrupp.
+- **Giftnotruf:** regionale Giftinformationszentren laut BfR; in Bayern
+  München, 089 19240.
+
 ## U-Untersuchungen
 
 - Zeiträume U1–U9 laut Bundesgesundheitsministerium:

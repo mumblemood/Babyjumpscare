@@ -32,7 +32,10 @@ anderen.** Sie soll beruhigen und einordnen, nicht Erwartungen wecken.
   „mehr…“ klappen ausführliche Texte, Beispiele aus dem Alltag, Tipps zum
   Begleiten und Spielideen auf (`src/leap-details.js`), ohne etwas zum Abhaken.
 - **Gesundheit:** Notfallnummern (112, 116117, Giftnotruf, eigene
-  Kinderarztpraxis) und Fieber-Faustregeln; Gewicht, Länge und Kopfumfang im
+  Kinderarztpraxis), Wiederbelebung bei Baby und Kind, Erste Hilfe bei
+  Kindernotfällen (Verschlucken, Sturz auf den Kopf, Verbrühung, Fieberkrampf,
+  allergische Reaktion, Pseudokrupp) und Fieber-Faustregeln. Das rote
+  Notfall-Symbol auf „Heute“ führt direkt dorthin (`#notfall`); Gewicht, Länge und Kopfumfang im
   WHO-Band (ohne Perzentil-Zahl); U-Untersuchungen und STIKO-Impfkalender ab
   Geburt; häufige Kinderkrankheiten mit Warnzeichen. Quellen in
   [docs/QUELLEN.md](docs/QUELLEN.md). Ersetzt keine ärztliche Beratung.
@@ -79,6 +82,7 @@ src/zip.js            minimaler ZIP-Leser für Android-Sicherungen
 src/growth.js         Wachstumsband (WHO-LMS), Messwert-Prüfung
 src/growth-data.js    WHO-Tabellen 0–24 Monate (generiert)
 src/health.js         U-Untersuchungen, Impfkalender, Notfall, Krankheiten
+src/emergency.js      Wiederbelebung und Kindernotfälle (ERC/GRC 2025)
 src/health-view.js    Ansicht „Gesundheit“
 src/storage.js        IndexedDB
 tests/                Unit-Tests
