@@ -269,6 +269,10 @@ function viewToday() {
     <header class="hello">
       <img class="logo" src="icons/logo.svg" alt="" width="56" height="56">
       <h1>${esc(childName())} ist ${ageText(age.days)} alt</h1>
+      <a class="sos" href="#notfall" aria-label="Notfall: Notrufnummern und Erste Hilfe">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor"/></svg>
+        <span>Notfall</span>
+      </a>
     </header>
     <figure class="timeline-wrap">
       ${timelineSvg(o, t)}
@@ -567,20 +571,23 @@ function viewHealth() {
   renderHealth({ main, state, esc, fmtDate, today: today(), dialog, db, toast, render });
 }
 
+const ANCHORS = { quellen: 'mehr', notfall: 'gesundheit' };
+
 const VIEWS = { heute: viewToday, phasen: viewPhases, tagebuch: viewDiary, gesundheit: viewHealth, mehr: viewMore };
 
 function render() {
   if (!state.profile) return viewOnboarding();
   nav.hidden = false;
-  let tab = location.hash.slice(1);
-  if (tab === 'quellen') tab = 'mehr';
+  // Sprungziele innerhalb einer Ansicht: Anker → Ansicht.
+  const anchor = location.hash.slice(1);
+  let tab = ANCHORS[anchor] || anchor;
   if (!VIEWS[tab]) tab = 'heute';
   nav.querySelectorAll('a').forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   VIEWS[tab]();
-  if (location.hash === '#quellen') main.querySelector('#quellen')?.scrollIntoView();
+  if (ANCHORS[anchor]) main.querySelector(`#${anchor}`)?.scrollIntoView();
   else window.scrollTo(0, 0);
 }
 

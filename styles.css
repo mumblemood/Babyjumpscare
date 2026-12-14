@@ -74,7 +74,24 @@ a { color: var(--accent); }
 .sub { margin-top: -.25rem; }
 
 .hello { display: flex; align-items: center; gap: .9rem; }
-.hello h1 { margin: 0; }
+.hello h1 { margin: 0; flex: 1; min-width: 0; }
+.sos {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: .1rem;
+  min-width: 64px;
+  padding: .5rem .55rem .4rem;
+  border-radius: var(--radius-l);
+  background: var(--danger);
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.sos:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { .sos { color: #1a1414; } }
 .logo { flex: none; width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 4px 14px rgb(20 30 50 / .18); }
 .logo-l { width: 72px; height: 72px; border-radius: 18px; margin-bottom: 1rem; }
 
@@ -154,6 +171,29 @@ a { color: var(--accent); }
 .call .p { font-weight: 700; font-size: 1.15rem; color: var(--accent); grid-row: span 2; align-self: center; }
 .call:first-child .p { color: var(--danger); }
 .call .n { color: var(--muted); font-size: .88rem; }
+.call-pick { grid-template-columns: 1fr; border-color: var(--danger); }
+.call-pick select { margin-top: .35rem; }
+
+.cpr {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem .5rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 2px solid var(--danger);
+  scroll-margin-top: 1rem;
+}
+.cpr h3 { margin-top: 0; color: var(--danger); }
+.cpr-steps { padding-left: 1.4rem; margin: .5rem 0 1rem; }
+.cpr-steps li { margin-bottom: .45rem; padding-left: .2rem; }
+.cpr-steps li::marker { font-weight: 700; color: var(--danger); }
+.cpr-key { list-style: none; padding: .75rem 1rem; margin: 0 0 .75rem; border-radius: var(--radius-s); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+.cpr-key li { margin: .2rem 0; font-weight: 600; }
+.aid { display: grid; gap: .8rem; margin-bottom: 1.5rem; }
+.aid-card { background: var(--surface); border-radius: var(--radius-l); padding: 1rem 1.25rem .25rem; scroll-margin-top: 1rem; }
+.aid-card h4 { margin: 0 0 .4rem; font-size: 1.08rem; }
+.aid-label { font-weight: 700; margin: .6rem 0 .1rem; }
+.aid-steps { padding-left: 1.3rem; margin: .2rem 0 .6rem; }
+.aid-steps li { margin-bottom: .3rem; }
 
 select {
   font: inherit; color: inherit;
